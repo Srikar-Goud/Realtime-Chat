@@ -18,10 +18,10 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="h-screen grid lg:grid-cols-2">
+    <div className="talkly-auth-layout grid lg:grid-cols-2">
       {/* Left Side - Form */}
-      <div className="flex flex-col justify-center items-center p-6 sm:p-12">
-        <div className="w-full max-w-md space-y-8">
+      <div className="talkly-auth-form flex flex-col justify-center items-center p-6 sm:p-12">
+        <div className="talkly-auth-card w-full max-w-md space-y-6">
           {/* Logo */}
           <div className="text-center mb-8">
             <div className="flex flex-col items-center gap-2 group">
@@ -31,7 +31,7 @@ const LoginPage = () => {
               >
                 <img src="/talkly-logo.svg" alt="Talkly" className="size-12 object-contain"/>
               </div>
-              <h1 className="text-2xl font-bold mt-2">Welcome Back</h1>
+              <h1 className="text-2xl font-bold mt-2">Welcome back to Talkly</h1>
               <p className="text-base-content/60">Sign in to your account</p>
             </div>
           </div>
@@ -39,7 +39,7 @@ const LoginPage = () => {
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="form-control">
-              <label className="label">
+              <label htmlFor="login-email" className="label">
                 <span className="label-text font-medium">Email</span>
               </label>
               <div className="relative">
@@ -47,7 +47,7 @@ const LoginPage = () => {
                   <Mail className="h-5 w-5 text-base-content/40" />
                 </div>
                 <input
-                  type="email"
+                  id="login-email" name="email" autoComplete="email" required type="email"
                   className={`input input-bordered w-full pl-10`}
                   placeholder="you@example.com"
                   value={formData.email}
@@ -57,7 +57,7 @@ const LoginPage = () => {
             </div>
 
             <div className="form-control">
-              <label className="label">
+              <label htmlFor="login-password" className="label">
                 <span className="label-text font-medium">Password</span>
               </label>
               <div className="relative">
@@ -65,8 +65,8 @@ const LoginPage = () => {
                   <Lock className="h-5 w-5 text-base-content/40" />
                 </div>
                 <input
-                  type={showPassword ? "text" : "password"}
-                  className={`input input-bordered w-full pl-10`}
+                  id="login-password" name="password" autoComplete="current-password" required type={showPassword ? "text" : "password"}
+                  className="input input-bordered w-full pl-10 pr-12"
                   placeholder="••••••••"
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
@@ -74,7 +74,7 @@ const LoginPage = () => {
                 <button
                   type="button"
                   className="absolute inset-y-0 right-0 pr-3 flex items-center"
-                  onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword(!showPassword)}
                 >
                   {showPassword ? (
                     <EyeOff className="h-5 w-5 text-base-content/40" />
@@ -85,7 +85,7 @@ const LoginPage = () => {
               </div>
             </div>
 
-            <button type="submit" className="btn btn-primary w-full" disabled={isLoggingIn}>
+            <button type="submit" className="btn btn-primary w-full talkly-auth-submit" disabled={isLoggingIn}>
               {isLoggingIn ? (
                 <>
                   <Loader2 className="h-5 w-5 animate-spin" />
@@ -110,7 +110,7 @@ const LoginPage = () => {
 
       {/* Right Side - Image/Pattern */}
       <AuthImagePattern
-        title={"Welcome back!"}
+        title={"Good conversations start here."}
         subtitle={"Sign in to continue your conversations and catch up with your messages."}
       />
     </div>
