@@ -25,7 +25,7 @@ export const useChatStore = create((set, get) => ({
     const same=get().usersOwner===owner;
     set({usersRequest:version,usersOwner:owner,...(!same?{users:[],usersLoaded:false}:{}),isUsersLoading:!quiet&&(!same||!get().usersLoaded)});
     try {
-      const res = await axiosInstance.get("/messages/users");
+      const res = await axiosInstance.get("/messages/users?active=1");
       if(useAuthStore.getState().authUser?._id===owner&&get().usersRequest===version)set({ users: res.data,usersLoaded:true });
     } catch (error) {
       toast.error(error.response?.data?.message || "Could not load chats");
