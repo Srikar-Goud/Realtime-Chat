@@ -12,6 +12,7 @@ const messageSchema = new mongoose.Schema(
       ref: "User",
       required: true,
     },
+    reactions: { type: Map, of: String, default: {} },
     deliveredAt: { type: Date, default: null },
     seenAt: { type: Date, default: null },
     text: {
