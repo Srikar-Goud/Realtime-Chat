@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { useAuthStore } from "../store/useAuthStore";
 import { useChatStore } from "../store/useChatStore";
 
@@ -29,7 +29,7 @@ const ChatHeader = () => {
 
         {/* Close button */}
         <button type="button" className="btn btn-ghost btn-circle btn-sm" aria-label="Close conversation" onClick={() => setSelectedUser(null)}>
-          <X />
+          <ChevronLeft />
         </button>
       </div>
     </div>
