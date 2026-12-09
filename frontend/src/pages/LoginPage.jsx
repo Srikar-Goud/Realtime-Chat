@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useAuthStore } from "../store/useAuthStore";
+import AuthBackdrop from "../components/AuthBackdrop";
 import AuthImagePattern from "../components/AuthImagePattern";
 import { Link } from "react-router-dom";
 import { Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
@@ -19,6 +20,7 @@ const LoginPage = () => {
 
   return (
     <div className="talkly-auth-layout grid lg:grid-cols-2">
+      <AuthBackdrop/>
       {/* Left Side - Form */}
       <div className="talkly-auth-form flex flex-col justify-center items-center p-6 sm:p-12">
         <div className="talkly-auth-card w-full max-w-md space-y-6">
