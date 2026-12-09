@@ -5,7 +5,7 @@ import {axiosInstance} from "../lib/axios";
 import {useAuthStore} from "../store/useAuthStore";
 import toast from "react-hot-toast";
 export default function StatusPage({cameraRequest=0}){
- const {authUser}=useAuthStore();
+ const {authUser,socket}=useAuthStore();
  const [rows,setRows]=useState([]),[selected,setSelected]=useState(null),[photo,setPhoto]=useState(null),[caption,setCaption]=useState(""),[reply,setReply]=useState(""),[busy,setBusy]=useState(false),[camera,setCamera]=useState(false);
  const [elapsed,setElapsed]=useState(0),[loaded,setLoaded]=useState(false),[holding,setHolding]=useState(false),[typing,setTyping]=useState(false);
  const activeId=selected?._id;
@@ -14,10 +14,10 @@ export default function StatusPage({cameraRequest=0}){
  const file=useRef(null),video=useRef(null),stream=useRef(null),alive=useRef(true);
  const refresh=async()=>{try{const {data}=await axiosInstance.get("/status");if(alive.current)setRows(data);}catch{toast.error("Could not load statuses");}};
  const closeCamera=()=>{stream.current?.getTracks().forEach(t=>t.stop());stream.current=null;setCamera(false);};
- useEffect(()=>{alive.current=true;refresh();const timer=setInterval(refresh,30000);return()=>{alive.current=false;clearInterval(timer);stream.current?.getTracks().forEach(t=>t.stop());};},[]);
+ useEffect(()=>{alive.current=true;refresh();const timer=setInterval(refresh,30000);socket?.on("statusChanged",refresh);return()=>{alive.current=false;socket?.off("statusChanged",refresh);clearInterval(timer);stream.current?.getTracks().forEach(t=>t.stop());};},[socket]);
  useEffect(()=>{if(camera&&video.current)video.current.srcObject=stream.current;},[camera]);
  const openCamera=async()=>{try{if(stream.current)return;const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});if(!alive.current||stream.current){s.getTracks().forEach(t=>t.stop());return;}stream.current=s;setCamera(true);}catch{toast.error("Camera unavailable; choose a photo instead");}};
- const handledCamera=useRef(0);
+ const handledCamera=useRef(cameraRequest ? cameraRequest-1 : 0);
  useEffect(()=>{if(cameraRequest&&handledCamera.current!==cameraRequest){handledCamera.current=cameraRequest;openCamera();}},[cameraRequest]);
  const capture=()=>{const v=video.current;if(!v?.videoWidth)return;const c=document.createElement("canvas"),scale=Math.min(1,1280/v.videoWidth);c.width=Math.round(v.videoWidth*scale);c.height=Math.round(v.videoHeight*scale);c.getContext("2d").drawImage(v,0,0,c.width,c.height);setPhoto(c.toDataURL("image/jpeg",.85));closeCamera();};
  const choose=e=>{const f=e.target.files?.[0];if(!f)return;if(!["image/jpeg","image/png","image/webp"].includes(f.type)||f.size>5500000){toast.error("Choose a JPEG, PNG or WebP under 5.5 MB");return;}const r=new FileReader();r.onload=()=>setPhoto(r.result);r.readAsDataURL(f);e.target.value="";};
