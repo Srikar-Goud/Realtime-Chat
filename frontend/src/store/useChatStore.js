@@ -11,19 +11,26 @@ export const useChatStore = create((set, get) => ({
   requestVersion: 0,
   animatedMessageIds: [],
   users: [],
+  usersOwner: null,
+  usersRequest: 0,
+  usersLoaded: false,
   selectedUser: null,
   isUsersLoading: false,
   isMessagesLoading: false,
 
   getUsers: async (quiet = false) => {
-    if(!quiet) set({ isUsersLoading: true });
+    const owner=useAuthStore.getState().authUser?._id;
+    if(!owner)return;
+    const version=get().usersRequest+1;
+    const same=get().usersOwner===owner;
+    set({usersRequest:version,usersOwner:owner,...(!same?{users:[],usersLoaded:false}:{}),isUsersLoading:!quiet&&(!same||!get().usersLoaded)});
     try {
       const res = await axiosInstance.get("/messages/users");
-      set({ users: res.data });
+      if(useAuthStore.getState().authUser?._id===owner&&get().usersRequest===version)set({ users: res.data,usersLoaded:true });
     } catch (error) {
       toast.error(error.response?.data?.message || "Could not load chats");
     } finally {
-      set({ isUsersLoading: false });
+      if(get().usersRequest===version)set({ isUsersLoading: false });
     }
   },
 

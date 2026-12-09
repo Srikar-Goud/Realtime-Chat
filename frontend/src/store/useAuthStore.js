@@ -1,3 +1,4 @@
+import { useChatStore } from "./useChatStore";
 import { create } from "zustand";
 import { axiosInstance } from "../lib/axios.js";
 import toast from "react-hot-toast";
@@ -36,7 +37,7 @@ export const useAuthStore = create((set, get) => ({
       toast.success("Account created successfully");
       get().connectSocket();
     } catch (error) {
-      toast.error(error.response.data.message);
+      toast.error(error.response?.data?.message || "Request failed");
     } finally {
       set({ isSigningUp: false });
     }
@@ -51,7 +52,7 @@ export const useAuthStore = create((set, get) => ({
 
       get().connectSocket();
     } catch (error) {
-      toast.error(error.response.data.message);
+      toast.error(error.response?.data?.message || "Request failed");
     } finally {
       set({ isLoggingIn: false });
     }
@@ -60,11 +61,12 @@ export const useAuthStore = create((set, get) => ({
   logout: async () => {
     try {
       await axiosInstance.post("/auth/logout");
+      get().disconnectSocket();
+      useChatStore.setState(state=>({users:[],usersOwner:null,usersLoaded:false,usersRequest:state.usersRequest+1,selectedUser:null,messages:[],receiptCache:{},animatedMessageIds:[],requestVersion:state.requestVersion+1,isUsersLoading:false,isMessagesLoading:false}));
       set({ authUser: null });
       toast.success("Logged out successfully");
-      get().disconnectSocket();
     } catch (error) {
-      toast.error(error.response.data.message);
+      toast.error(error.response?.data?.message || "Request failed");
     }
   },
 
@@ -76,7 +78,7 @@ export const useAuthStore = create((set, get) => ({
       toast.success("Profile updated successfully");
     } catch (error) {
       console.log("error in update profile:", error);
-      toast.error(error.response.data.message);
+      toast.error(error.response?.data?.message || "Request failed");
     } finally {
       set({ isUpdatingProfile: false });
     }

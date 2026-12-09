@@ -1,6 +1,6 @@
 import { THEMES } from "../constants";
 import { useThemeStore } from "../store/useThemeStore";
-import { Send, ChevronRight, ChevronLeft, Shield, User, Bell, Database, Users, RefreshCw, HelpCircle, Palette } from "lucide-react";
+import { Send, ChevronRight, ChevronLeft, Shield, User, Bell, Database, Users, RefreshCw, HelpCircle, Palette, LogOut, ArrowLeftRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuthStore } from "../store/useAuthStore";
@@ -21,6 +21,8 @@ const SettingsPage = () => {
   const [blocked,setBlocked]=useState([]);
   useEffect(()=>{if(section==="Blocked Contacts")axiosInstance.get("/messages/users").then(r=>setBlocked(r.data.filter(u=>u.blocked))).catch(()=>toast.error("Could not load blocked contacts"));},[section]);
   const {authUser,logout} = useAuthStore();
+  const [signingOut,setSigningOut]=useState(false);
+  const leave=async(switching)=>{if(signingOut)return;if(!switching&&!window.confirm("Log out of Talkly?"))return;setSigningOut(true);try{await logout();}finally{setSigningOut(false);}};
   const share = async () => {
     try {
       if (navigator.share) await navigator.share({title:"Talkly",url:location.origin});
@@ -32,13 +34,14 @@ const SettingsPage = () => {
     <h1 className="text-3xl font-bold my-4">Settings</h1>
     {authUser && <Link to="/profile" className="glass-setting-row glass-setting-group mb-5"><img src={authUser.profilePic || "/default-avatar.svg"} className="size-14 rounded-full object-cover" alt=""/><div className="flex-1 min-w-0"><strong>{authUser.fullName}</strong><p className="text-sm opacity-60 truncate">{authUser.email}</p></div><ChevronRight size={18}/></Link>}
     <div className="glass-setting-group">{sections.map(([name,Icon])=><button key={name} className="glass-setting-row" onClick={()=>setSection(name)}><span className="p-2 rounded-xl bg-primary/10 text-primary"><Icon size={20}/></span><span className="flex-1">{name}</span><ChevronRight size={16}/></button>)}</div>
+    <div className="glass-setting-group mt-6"><button disabled={signingOut} className="glass-setting-row" onClick={()=>leave(true)}><ArrowLeftRight size={20}/> Switch account <span className="ml-auto text-xs opacity-60">Sign in again</span></button><button disabled={signingOut} className="glass-setting-row text-error" onClick={()=>leave(false)}><LogOut size={20}/> Log out</button></div>
   </main>;
-  if (section !== "Theme") return <main className="glass-settings bg-base-200">
+  if (section !== "Theme") return <main key={section} className="glass-settings bg-base-200 talkly-settings-enter">
     <button onClick={()=>setSection("")} className="btn btn-ghost btn-sm"><ChevronLeft size={18}/> Settings</button><h1 className="text-2xl font-bold my-4">{section}</h1>
     <div className="glass-setting-group p-4 space-y-4">
     {section==="Blocked Contacts" && <>{blocked.length===0 && <p>No blocked contacts</p>}{blocked.map(u=><div key={u._id} className="flex items-center justify-between gap-2"><span>{u.fullName}</span><button className="btn btn-sm" onClick={async()=>{try{await axiosInstance.put("/messages/block/"+u._id,{blocked:false});setBlocked(list=>list.filter(x=>x._id!==u._id));}catch{toast.error("Could not unblock");}}}>Unblock</button></div>)}</>}
     {section==="Accessibility" && <><label className="flex items-center justify-between gap-4"><span><strong>Reduce motion</strong><p className="text-sm opacity-70">Disable decorative animations and glass blur on this device.</p></span><input type="checkbox" className="toggle toggle-primary" checked={reduceMotion} onChange={e=>setReduceMotion(e.target.checked)}/></label><p className="text-sm opacity-60">Your system reduced-motion preference is also respected. Story playback timing is unchanged.</p></>}
-    {section==="Account" && <><Link className="btn btn-block" to="/profile">Edit profile</Link>{authUser && <button className="btn btn-error btn-outline btn-block" onClick={logout}>Log out</button>}</>}
+    {section==="Account" && <><Link className="btn btn-block" to="/profile">Edit profile</Link>{authUser && <button className="btn btn-error btn-outline btn-block" onClick={()=>leave(false)}>Log out</button>}</>}
     {section==="Privacy and Security" && <><p>Sessions use authentication cookies. Read receipts are currently enabled for direct chats.</p><p className="opacity-70 text-sm">Privacy controls and end-to-end encryption are not implemented.</p></>}
     {section==="Notifications" && <><p>Browser notification permission: {typeof Notification==="undefined"?"Unsupported":Notification.permission}</p><p className="opacity-70 text-sm">Background push notifications are not implemented.</p></>}
     {section==="Storage and Data" && <><p>Chat images are uploaded to cloud storage. Message history is stored on the server.</p><p className="opacity-70 text-sm">Storage usage and data management controls are not available yet.</p></>}

@@ -13,10 +13,10 @@ if(typeof name!=="string"||!name.trim()||name.trim().length>80||!Array.isArray(m
 const ids=[...new Set(members.map(v=>v.toLowerCase()).filter(v=>v!==String(req.user._id)))];
 if(!ids.length)return res.status(400).json({message:"Select at least one other member"});
 const users=await User.find({_id:{$in:ids}}).select("blockedUsers").lean();
-if(users.length!==ids.length||users.some(u=>(req.user.blockedUsers||[]).some(v=>String(v)===String(u._id))||u.blockedUsers.some(v=>String(v)===String(req.user._id))))return res.status(400).json({message:"A selected contact is unavailable"});
+if(users.length!==ids.length||users.some(u=>(req.user.blockedUsers||[]).some(v=>String(v)===String(u._id))||(u.blockedUsers||[]).some(v=>String(v)===String(req.user._id))))return res.status(400).json({message:"A selected contact is unavailable"});
 const group=await Group.create({name:name.trim(),owner:req.user._id,members:[req.user._id,...ids]});
 for(const member of group.members){const sid=getReceiverSocketId(String(member));if(sid)io.to(sid).emit("groupsChanged");}
-res.status(201).json(group);
+res.status(201).json(await group.populate("members","fullName profilePic"));
 }catch(e){console.error(e);res.status(500).json({message:"Could not create group"});}});
 router.get("/:id/messages",async(req,res)=>{try{
 if(!mongoose.isValidObjectId(req.params.id)||!await Group.exists({_id:req.params.id,members:req.user._id}))return res.status(404).json({message:"Group unavailable"});
