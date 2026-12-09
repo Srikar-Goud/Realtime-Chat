@@ -32,7 +32,8 @@ const Sidebar = () => {
   const [showOnlineOnly, setShowOnlineOnly] = useState(false);
 
   useEffect(() => {
-    getUsers();
+    const cached=useChatStore.getState();
+    getUsers(cached.usersOwner===authUser?._id&&cached.usersLoaded);
     const refresh = () => getUsers(true);
     socket?.on("newMessage",refresh);
     socket?.on("connect",refresh);
