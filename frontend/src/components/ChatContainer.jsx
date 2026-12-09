@@ -10,6 +10,7 @@ import { formatMessageTime } from "../lib/utils";
 const ChatContainer = () => {
   const {
     messages,
+    acknowledge,
     animatedMessageIds,
     getMessages,
     isMessagesLoading,
@@ -33,6 +34,23 @@ const ChatContainer = () => {
       messageEndRef.current.scrollIntoView({ behavior: "smooth" });
     }
   }, [messages]);
+
+  useEffect(() => {
+    if (isMessagesLoading) return;
+    const mark = () => {
+      if (document.visibilityState !== "visible" || !document.hasFocus()) return;
+      const ids = messages.filter(m => m.senderId === selectedUser._id && !m.seenAt).map(m => m._id);
+      if (ids.length) acknowledge(ids, true);
+    };
+    mark();
+    window.addEventListener("focus", mark);
+    document.addEventListener("visibilitychange", mark);
+    return () => {
+      window.removeEventListener("focus", mark);
+      document.removeEventListener("visibilitychange", mark);
+    };
+  }, [messages, selectedUser._id, isMessagesLoading, acknowledge]);
+  const latestOutgoing = [...messages].reverse().find(m => m.senderId === authUser._id)?._id;
 
   if (isMessagesLoading) {
     return (
@@ -81,6 +99,7 @@ const ChatContainer = () => {
               )}
               {message.text && <p>{message.text}</p>}
             </div>
+            {message._id === latestOutgoing && <div className="chat-footer text-xs opacity-70 mt-1">{message.seenAt ? "Seen" : message.deliveredAt ? "Delivered" : "Sent"}</div>}
           </div>
         ))}
         <div ref={messageEndRef} aria-hidden="true" />
