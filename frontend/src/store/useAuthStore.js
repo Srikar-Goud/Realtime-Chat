@@ -103,7 +103,7 @@ export const useAuthStore = create((set, get) => ({
     set({ socket: socket });
 
     socket.on("newMessage", (message) => {
-      axiosInstance.get("/messages/users").then(({data})=>{if(get().authUser?._id!==authUser._id)return;const sender=data.find(u=>u._id===message.senderId);if(sender&&!sender.muted&&document.visibilityState==="visible"&& !document.querySelector(".glass-conversation"))toast(`${sender.fullName}: New message`,{id:"chat-"+sender._id});}).catch(()=>{});
+      const sender=useChatStore.getState().users.find(u=>u._id===message.senderId);if(sender&&!sender.muted&&document.visibilityState==="visible"&& !document.querySelector(".glass-conversation"))toast(`${sender.fullName}: New message`,{id:"chat-"+sender._id});
       axiosInstance.post("/messages/receipts", {ids:[message._id], seen:false}).catch(() => {});
     });
     socket.on("getOnlineUsers", (userIds) => {
