@@ -1,10 +1,11 @@
 import express from "express";
 import {protectRoute} from "../middleware/auth.middleware.js";
-import {listStatus,createStatus,viewStatus,reactStatus} from "../controllers/status.controller.js";
+import {listStatus,createStatus,viewStatus,reactStatus,statusViewers} from "../controllers/status.controller.js";
 const router=express.Router();
 router.use(protectRoute);
 router.get("/",listStatus);
 router.post("/",createStatus);
+router.get("/:id/viewers",statusViewers);
 router.post("/:id/view",viewStatus);
 router.put("/:id/reaction",reactStatus);
 export default router;

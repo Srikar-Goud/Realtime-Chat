@@ -5,6 +5,7 @@ import { getMessages, getUsersForSidebar, sendMessage, acknowledgeMessages, reac
 const router = express.Router();
 
 router.get("/users", protectRoute, getUsersForSidebar);
+router.get("/contacts", protectRoute, async(req,res,next)=>{req.queryDirectory=true;return getUsersForSidebar(req,res);});
 router.get("/:id", protectRoute, getMessages);
 
 router.put("/preference/:id",protectRoute,updateChatPreference);

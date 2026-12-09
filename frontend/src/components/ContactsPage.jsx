@@ -1,0 +1,9 @@
+import {useEffect,useState} from "react";
+import {RefreshCw,Users,Search} from "lucide-react";
+import {axiosInstance} from "../lib/axios";
+export default function ContactsPage({onSelect,onGroup}){
+ const [rows,setRows]=useState([]),[query,setQuery]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState("");
+ const load=async()=>{setBusy(true);setError("");try{const {data}=await axiosInstance.get("/messages/contacts");setRows(data);}catch{setError("Could not load contacts. Try refreshing.");}finally{setBusy(false);}};
+ useEffect(()=>{load();},[]);
+ return <section className="flex-1 min-h-0 overflow-auto p-4 nexus-slide-in"><div className="flex items-center justify-between"><h1 className="text-2xl font-bold">New chat</h1><button className="btn btn-ghost btn-circle" disabled={busy} onClick={load} aria-label="Refresh contacts"><RefreshCw className={busy?"animate-spin":""}/></button></div><label className="input input-bordered flex items-center gap-2 my-4"><Search size={18}/><input type="search" className="grow min-w-0" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search contacts"/></label><button className="glass-setting-row" onClick={onGroup}><Users/> New group</button><p className="text-sm opacity-60 my-3">Registered Talkly users</p>{error&&<p role="alert">{error}</p>}{busy&&!rows.length&&<p>Loading contacts…</p>}{rows.filter(u=>u.fullName.toLowerCase().includes(query.toLowerCase())).map(u=><button key={u._id} className="glass-setting-row" onClick={()=>onSelect(u)}><img src={u.profilePic||"/default-avatar.svg"} className="size-11 rounded-full object-cover" alt=""/><div className="min-w-0"><strong>{u.fullName}</strong><p className="text-xs opacity-60 truncate">{u.bio||"Talkly user"}</p></div></button>)}</section>;
+}
