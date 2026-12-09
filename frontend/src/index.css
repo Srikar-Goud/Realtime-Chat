@@ -103,3 +103,47 @@ body:has([data-reduce-motion="true"]) .talkly-story-view,body:has([data-reduce-m
 @keyframes talkly-menu-in{from{opacity:0;transform:translateY(-3px) scale(.98)}to{opacity:1;transform:none}}
 .talkly-story-media{touch-action:none;user-select:none}.talkly-story-media img{pointer-events:none}
 .talkly-new-group{position:absolute;right:16px;bottom:16px;z-index:10;background:#ff605d;color:white;border:0;width:52px;height:52px}
+
+/* Lightweight Talkly authentication experience */
+.talkly-auth-layout{min-height:100dvh;padding-top:64px;background:oklch(var(--b1));}
+.talkly-auth-form{position:relative;min-width:0;background:radial-gradient(ellipse at 50% 0%,#ff605d12,transparent 55%);}
+.talkly-auth-card{animation:talkly-panel-in .32s ease-out both;}
+.talkly-auth-card form .input{border-radius:14px;transition:border-color .18s,box-shadow .18s;}
+.talkly-auth-card form .input:focus{box-shadow:0 0 0 3px #ff605d25;outline-offset:2px;}
+.talkly-auth-submit{border-radius:14px;background:#e5484d;border-color:#e5484d;color:white;transition:transform .16s,background .16s;}
+.talkly-auth-submit:not(:disabled):hover{background:#ce373e;border-color:#ce373e;}
+.talkly-auth-submit:not(:disabled):active{transform:scale(.98);}
+.talkly-auth-art{display:none;position:relative;overflow:hidden;isolation:isolate;min-width:0;background:linear-gradient(145deg,#211424,#10121d 70%);color:#fff4f1;align-items:center;justify-content:center;padding:32px;}
+.talkly-auth-grid{position:absolute;inset:0;z-index:-2;background:radial-gradient(ellipse at 50% 40%,#71364466,transparent 65%),linear-gradient(#ffffff09 1px,transparent 1px),linear-gradient(90deg,#ffffff09 1px,transparent 1px);background-size:auto,40px 40px,40px 40px;}
+.talkly-auth-glow{position:absolute;left:0;top:0;width:320px;height:320px;pointer-events:none;z-index:-1;background:radial-gradient(circle,#ff605d30,transparent 70%);opacity:0;transition:opacity .2s;}
+.talkly-auth-content{position:relative;width:100%;max-width:520px;text-align:center;}
+.talkly-auth-eyebrow{display:inline-flex;align-items:center;gap:8px;border:1px solid #ffffff20;background:#ffffff08;padding:8px 13px;border-radius:99px;font-size:12px;color:#e5c9c8;}
+.talkly-auth-eyebrow span{width:7px;height:7px;border-radius:50%;background:#ff7974;}
+.talkly-auth-scene{position:relative;height:350px;display:grid;place-items:center;margin:12px auto;max-width:450px;}
+.talkly-auth-orbit{position:absolute;border:1px solid #ff8c8c26;border-radius:50%;width:310px;height:310px;pointer-events:none;}
+.orbit-two{width:390px;height:390px;border-color:#ff8c8c12;}
+.talkly-auth-demo{position:relative;z-index:1;width:270px;border-radius:24px;background:#211f2b;border:1px solid #ffffff25;box-shadow:0 20px 50px #0005;padding:12px;text-align:left;}
+.talkly-demo-header{display:flex;align-items:center;gap:10px;padding:3px 3px 12px;border-bottom:1px solid #ffffff15;}
+.talkly-demo-header>div:nth-child(2){flex:1;font-size:13px;}
+.talkly-demo-header small{display:block;color:#80d6a5;font-size:10px;}
+.talkly-demo-avatar{background:#844354;width:35px;height:35px;display:grid;place-items:center;border-radius:50%;}
+.talkly-demo-chat{display:flex;flex-direction:column;gap:12px;padding:16px 0 8px;}
+.talkly-demo-bubble{padding:10px 12px;font-size:12px;border-radius:16px;max-width:90%;animation:talkly-demo-in .45s ease-out both;}
+.talkly-demo-bubble.received{align-self:flex-start;background:#393542;border-bottom-left-radius:5px;}
+.talkly-demo-bubble.sent{align-self:flex-end;background:#a83946;border-bottom-right-radius:5px;animation-delay:.12s;}
+.talkly-demo-voice{display:flex;gap:8px;align-items:center;animation-delay:.24s;}
+.talkly-wave{display:flex;align-items:center;gap:3px;}
+.talkly-wave i{width:3px;background:#ff8a86;border-radius:4px;}
+.talkly-demo-seen{display:flex;justify-content:flex-end;align-items:center;gap:4px;color:#c6bac9;font-size:10px;}
+.talkly-demo-composer{border:1px solid #ffffff20;border-radius:30px;padding:9px 12px;color:#b9afbe;font-size:11px;display:flex;justify-content:space-between;align-items:center;}
+.talkly-demo-composer span{color:#ff8a86;}
+.talkly-float{position:absolute;z-index:2;width:48px;height:48px;border-radius:17px;background:#3d2939;border:1px solid #ffffff26;display:grid;place-items:center;color:#ff8a86;box-shadow:0 8px 20px #0004;animation:talkly-auth-float 3.6s ease-in-out infinite alternate;}
+.talkly-float-heart{left:5%;top:22%;}.talkly-float-photo{right:5%;top:13%;animation-delay:-1.2s;}.talkly-float-friends{right:7%;bottom:12%;animation-delay:-2.2s;}
+.talkly-auth-content h2{font-size:clamp(26px,3vw,40px);line-height:1.15;font-weight:750;letter-spacing:-.035em;margin:8px 0 12px;}
+.talkly-auth-content p{font-size:14px;color:#cfbecb;line-height:1.6;max-width:360px;margin:auto;}
+@keyframes talkly-auth-float{from{transform:translateY(-3px)}to{transform:translateY(7px)}}
+@keyframes talkly-demo-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(min-width:1024px){.talkly-auth-art{display:flex;}}
+@media(max-width:1023px){.talkly-auth-layout{display:flex;flex-direction:column;}.talkly-auth-form{flex:1;padding-top:32px;padding-bottom:40px;}.talkly-auth-card{max-width:440px;}}
+@media(pointer:coarse),(prefers-reduced-motion:reduce){.talkly-auth-glow{display:none;}.talkly-float{animation:none;}}
+[data-reduce-motion="true"] .talkly-auth-glow{display:none;}
