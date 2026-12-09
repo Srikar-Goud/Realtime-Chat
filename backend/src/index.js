@@ -12,6 +12,7 @@ import groupRoutes from './routes/group.route.js';
 import statusRoutes from './routes/status.route.js';
 import messageRoutes from './routes/message.route.js';
 import cors from 'cors';
+import {isAllowedOrigin} from './lib/origins.js';
 import { app, server } from './lib/socket.js';
 
 dns.setServers(["1.1.1.1", "8.8.8.8"]);
@@ -23,9 +24,7 @@ app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ limit: "10mb", extended: true }));
 app.use(cookieParser());
 app.use(cors({
-    origin: process.env.NODE_ENV === "production"
-        ? "https://realtime-chat-nd8v.onrender.com"
-        : "http://localhost:5173",
+    origin: (origin,cb)=>cb(null,!origin||isAllowedOrigin(origin)),
     credentials: true,
 }));
 
