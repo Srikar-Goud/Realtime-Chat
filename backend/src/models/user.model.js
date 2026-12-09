@@ -15,6 +15,7 @@ const userSchema = new mongoose.Schema(
             type: String,
             required: true,
         },
+        role: {type:String,enum:["user","admin"],default:"user"},
         pinnedChats: [{type:mongoose.Schema.Types.ObjectId,ref:"User"}],
         mutedChats: [{type:mongoose.Schema.Types.ObjectId,ref:"User"}],
         deletedChats: [{type:mongoose.Schema.Types.ObjectId,ref:"User"}],
