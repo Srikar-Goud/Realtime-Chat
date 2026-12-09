@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import User from "../models/user.model.js";
 import Message from "../models/message.model.js";
 import { getReceiverSocketId } from "../lib/socket.js";
@@ -9,10 +10,10 @@ export const getUsersForSidebar = async (req, res) => {
   try {
     const loggedInUserId = req.user._id;
     const filteredUsers = await User.find({ _id: { $ne: loggedInUserId } }).select("fullName profilePic bio lastSeen").lean();
-    const unread = await Message.aggregate([{$match:{receiverId:loggedInUserId,seenAt:null}},{$group:{_id:"$senderId",count:{$sum:1}}}]);
+    const unread = await Message.aggregate([{$match:{receiverId:loggedInUserId,seenAt:null,hiddenFor:{$ne:loggedInUserId}}},{$group:{_id:"$senderId",count:{$sum:1}}}]);
     const counts = new Map(unread.map(r=>[String(r._id),r.count]));
 
-    res.status(200).json(filteredUsers.map(u=>({...u,unreadCount:counts.get(String(u._id)) || 0})));
+    res.status(200).json(filteredUsers.map(u=>({...u,blocked:(req.user.blockedUsers || []).some(id=>String(id)===String(u._id)),unreadCount:counts.get(String(u._id)) || 0})));
   } catch (error) {
     console.error("Error in getUsersForSidebar: ", error.message);
     res.status(500).json({ error: "Internal server error" });
@@ -25,6 +26,7 @@ export const getMessages = async (req, res) => {
     const myId = req.user._id; 
 
     const messages = await Message.find({
+      hiddenFor: {$ne:myId},
       $or: [
         { senderId: myId, receiverId: userToChatId },
         { senderId: userToChatId, receiverId: myId },
@@ -40,10 +42,20 @@ export const getMessages = async (req, res) => {
 
 export const sendMessage = async (req, res) => {
   try {
-    const { text, image } = req.body;
+    const { text, image, audio } = req.body;
     const { id: receiverId } = req.params;
     const senderId = req.user._id;
 
+    if (!mongoose.isValidObjectId(receiverId) || String(senderId)===receiverId) return res.status(400).json({message:"Invalid recipient"});
+    const recipient = await User.findById(receiverId).select("blockedUsers");
+    if (!recipient) return res.status(404).json({message:"Recipient not found"});
+    if ((req.user.blockedUsers||[]).some(id=>String(id)===receiverId) || recipient.blockedUsers.some(id=>String(id)===String(senderId))) return res.status(403).json({message:"Messaging is unavailable for this contact"});
+    if (!(typeof text==="string" && text.trim()) && !image && !audio) return res.status(400).json({message:"Empty message"});
+    let audioUrl;
+    if(audio){
+      if(typeof audio!=="string" || !/^data:audio\/(webm|mp4|ogg|wav|mpeg|x-m4a)(;[^,]*)?,/i.test(audio) || audio.length>7500000) return res.status(400).json({message:"Invalid or oversized audio"});
+      audioUrl=(await cloudinary.uploader.upload(audio,{resource_type:"video"})).secure_url;
+    }
     let imageUrl;
     if (image) {
       // Upload base64 image to cloudinary
@@ -56,6 +68,7 @@ export const sendMessage = async (req, res) => {
       receiverId,
       text,
       image: imageUrl,
+      audio: audioUrl,
     });
 
     await newMessage.save();
@@ -75,7 +88,7 @@ export const acknowledgeMessages = async (req, res) => {
   try {
     const { ids, seen } = req.body;
     if (!Array.isArray(ids) || ids.length > 100 || ids.some(id => typeof id !== "string" || !/^[a-f0-9]{24}$/i.test(id)) || typeof seen !== "boolean") return res.status(400).json({message:"Invalid receipt"});
-    const filter = { _id: { $in: ids }, receiverId: req.user._id };
+    const filter = { _id: { $in: ids }, receiverId: req.user._id, hiddenFor:{$ne:req.user._id} };
     const now = new Date();
     await Message.updateMany({...filter, deliveredAt: null}, {$set:{deliveredAt:now}});
     if (seen) await Message.updateMany({...filter, seenAt:null}, {$set:{seenAt:now}});
@@ -98,7 +111,7 @@ export const reactToMessage = async (req,res) => {
     if (!/^[a-f0-9]{24}$/i.test(id) || !["👍","❤️","😂","😮","😢","🙏","🔥",""].includes(emoji)) return res.status(400).json({message:"Invalid reaction"});
     const userId=String(req.user._id);
     const field="reactions."+userId;
-    const message=await Message.findOneAndUpdate({_id:id,$or:[{senderId:userId},{receiverId:userId}]},emoji?{$set:{[field]:emoji}}:{$unset:{[field]:1}},{new:true});
+    const message=await Message.findOneAndUpdate({_id:id,hiddenFor:{$ne:userId},$or:[{senderId:userId},{receiverId:userId}]},emoji?{$set:{[field]:emoji}}:{$unset:{[field]:1}},{new:true});
     if(!message) return res.status(404).json({message:"Message not found"});
     const payload={_id:message._id,reactions:message.toJSON({flattenMaps:true}).reactions};
     for(const participant of [message.senderId,message.receiverId]){
@@ -107,4 +120,32 @@ export const reactToMessage = async (req,res) => {
     }
     res.json(payload);
   } catch(error){console.error(error);res.status(500).json({message:"Reaction failed"});}
+};
+
+export const clearChat = async(req,res)=>{
+  try {
+    const peer=req.params.id, me=req.user._id;
+    if(!mongoose.isValidObjectId(peer)) return res.status(400).json({message:"Invalid contact"});
+    await Message.updateMany({$or:[{senderId:me,receiverId:peer},{senderId:peer,receiverId:me}]},{$addToSet:{hiddenFor:me}});
+    res.json({ok:true});
+  }catch(e){res.status(500).json({message:"Could not clear chat"});}
+};
+export const setBlock = async(req,res)=>{
+  try {
+    const peer=req.params.id, me=req.user._id;
+    if(!mongoose.isValidObjectId(peer)||String(me)===peer||typeof req.body.blocked!=="boolean") return res.status(400).json({message:"Invalid contact"});
+    if(!await User.exists({_id:peer})) return res.status(404).json({message:"Contact not found"});
+    await User.updateOne({_id:me},req.body.blocked?{$addToSet:{blockedUsers:peer}}:{$pull:{blockedUsers:peer}});
+    res.json({blocked:req.body.blocked});
+  }catch(e){res.status(500).json({message:"Could not update block"});}
+};
+export const reportContact = async(req,res)=>{
+  try {
+    const peer=req.params.id;
+    if(!mongoose.isValidObjectId(peer)||String(req.user._id)===peer||!await User.exists({_id:peer})) return res.status(400).json({message:"Invalid contact"});
+    const reason=req.body.reason;
+    if(typeof reason!=="string"||!reason.trim()||reason.length>500) return res.status(400).json({message:"Provide a reason (up to 500 characters)"});
+    await User.db.collection("contactreports").insertOne({reporterId:req.user._id,reportedId:new mongoose.Types.ObjectId(peer),reason:reason.trim(),createdAt:new Date()});
+    res.status(201).json({ok:true});
+  }catch(e){res.status(500).json({message:"Could not submit report"});}
 };
