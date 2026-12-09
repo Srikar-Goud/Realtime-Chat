@@ -56,7 +56,7 @@ export const sendMessage = async (req, res) => {
     if (!mongoose.isValidObjectId(receiverId) || String(senderId)===receiverId) return res.status(400).json({message:"Invalid recipient"});
     const recipient = await User.findById(receiverId).select("blockedUsers");
     if (!recipient) return res.status(404).json({message:"Recipient not found"});
-    if ((req.user.blockedUsers||[]).some(id=>String(id)===receiverId) || recipient.blockedUsers.some(id=>String(id)===String(senderId))) return res.status(403).json({message:"Messaging is unavailable for this contact"});
+    if ((req.user.blockedUsers||[]).some(id=>String(id)===receiverId) || (recipient.blockedUsers||[]).some(id=>String(id)===String(senderId))) return res.status(403).json({message:"Messaging is unavailable for this contact"});
     if (!(typeof text==="string" && text.trim()) && !image && !audio) return res.status(400).json({message:"Empty message"});
     let audioUrl;
     if(audio){

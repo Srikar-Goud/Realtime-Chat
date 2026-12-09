@@ -1,3 +1,4 @@
+import AdminPage from "./pages/AdminPage";
 import Navbar from "./components/Navbar";
 
 import HomePage from "./pages/HomePage";
@@ -37,10 +38,11 @@ const App = () => {
       <Navbar />
 
       <Routes>
-        <Route path="/" element={authUser ? <HomePage /> : <Navigate to="/login" />} />
+        <Route path="/" element={authUser ? <HomePage key={authUser._id} /> : <Navigate to="/login" />} />
         <Route path="/signup" element={!authUser ? <SignUpPage /> : <Navigate to="/" />} />
         <Route path="/login" element={!authUser ? <LoginPage /> : <Navigate to="/" />} />
         <Route path="/settings" element={authUser ? <SettingsPage /> : <Navigate to="/login" />} />
+        <Route path="/admin" element={authUser?.role==="admin"?<AdminPage/>:<Navigate to="/" replace/>}/>
         <Route path="/profile" element={authUser ? <ProfilePage /> : <Navigate to="/login" />} />
       </Routes>
 
