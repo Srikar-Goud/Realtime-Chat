@@ -9,13 +9,16 @@ import { io } from "../lib/socket.js";
 export const getUsersForSidebar = async (req, res) => {
   try {
     const loggedInUserId = req.user._id;
-    const filteredUsers = await User.find({ _id: { $ne: loggedInUserId } }).select("fullName profilePic bio lastSeen").lean();
-    const unread = await Message.aggregate([{$match:{receiverId:loggedInUserId,seenAt:null,hiddenFor:{$ne:loggedInUserId}}},{$group:{_id:"$senderId",count:{$sum:1}}}]);
-    const recent = await Message.aggregate([
+    
+    const unreadQuery = Message.aggregate([{$match:{receiverId:loggedInUserId,seenAt:null,hiddenFor:{$ne:loggedInUserId}}},{$group:{_id:"$senderId",count:{$sum:1}}}]);
+    const recentQuery = Message.aggregate([
       {$match:{hiddenFor:{$ne:loggedInUserId},$or:[{senderId:loggedInUserId},{receiverId:loggedInUserId}]}},
       {$sort:{createdAt:-1,_id:-1}},
       {$group:{_id:{$cond:[{$eq:["$senderId",loggedInUserId]},"$receiverId","$senderId"]},lastMessageAt:{$first:"$createdAt"},lastMessage:{$first:{text:"$text",image:"$image",audio:"$audio"}}}}
     ]);
+    const [unread,recent]=await Promise.all([unreadQuery,recentQuery]);
+    const filter=req.query.active==="1"?{_id:{$in:recent.map(r=>r._id)}}:{_id:{$ne:loggedInUserId}};
+    const filteredUsers=await User.find(filter).select("fullName profilePic bio lastSeen").lean();
     const latest=new Map(recent.map(r=>[String(r._id),r]));
     const contains=(field,id)=>(req.user[field]||[]).some(v=>String(v)===String(id));
     const counts = new Map(unread.map(r=>[String(r._id),r.count]));
@@ -30,7 +33,8 @@ export const getUsersForSidebar = async (req, res) => {
 export const getMessages = async (req, res) => {
   try {
     const { id: userToChatId } = req.params;
-    const myId = req.user._id; 
+    const myId = req.user._id;
+    if(!mongoose.isValidObjectId(userToChatId))return res.status(400).json({message:"Invalid contact"}); 
 
     const messages = await Message.find({
       hiddenFor: {$ne:myId},
@@ -38,7 +42,7 @@ export const getMessages = async (req, res) => {
         { senderId: myId, receiverId: userToChatId },
         { senderId: userToChatId, receiverId: myId },
       ],
-    }).sort({ createdAt: 1, _id: 1 });
+    }).sort({ createdAt: 1, _id: 1 }).lean();
 
     res.status(200).json(messages);
   } catch (error) {
