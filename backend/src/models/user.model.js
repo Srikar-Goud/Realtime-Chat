@@ -15,6 +15,7 @@ const userSchema = new mongoose.Schema(
             type: String,
             required: true,
         },
+        bio: { type: String, default: '', maxlength: 160 },
         profilePic: {
             type: String,
             default: '',
