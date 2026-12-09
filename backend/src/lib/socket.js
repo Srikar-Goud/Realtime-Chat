@@ -43,6 +43,7 @@ io.on("connection", (socket) => {
   socket.on("disconnect", async () => {
     console.log("A user disconnected", socket.id);
     if (userSocketMap.get(userId) !== socket.id) return;
+    userSocketMap.delete(userId);
     if( userId){
       await User.findByIdAndUpdate(userId, 
         {
@@ -50,7 +51,6 @@ io.on("connection", (socket) => {
         }
       );
     }
-    userSocketMap.delete(userId);
     io.emit("getOnlineUsers", Array.from(userSocketMap.keys()));
   });
 });
