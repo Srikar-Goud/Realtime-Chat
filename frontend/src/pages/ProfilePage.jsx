@@ -4,6 +4,7 @@ import { Camera, Mail, User } from "lucide-react";
 
 const ProfilePage = () => {
   const { authUser, isUpdatingProfile, updateProfile } = useAuthStore();
+  const [bio,setBio] = useState(authUser?.bio || "");
   const [selectedImg, setSelectedImg] = useState(null);
 
   const handleImageUpload = async (e) => {
@@ -22,7 +23,7 @@ const ProfilePage = () => {
   };
 
   return (
-    <div className="h-screen pt-20">
+    <div className="min-h-screen pt-20">
       <div className="max-w-2xl mx-auto p-4 py-8">
         <div className="bg-base-300 rounded-xl p-6 space-y-8">
           <div className="text-center">
@@ -83,6 +84,7 @@ const ProfilePage = () => {
             </div>
           </div>
 
+          <form className="space-y-2" onSubmit={async e=>{e.preventDefault();await updateProfile({bio});}}><label htmlFor="profile-bio" className="font-medium">Bio / About</label><textarea id="profile-bio" className="textarea textarea-bordered w-full" value={bio} maxLength={160} onChange={e=>setBio(e.target.value)} placeholder="Tell people about yourself"/><div className="flex items-center justify-between"><span className="text-xs opacity-60">{bio.length}/160</span><button className="btn btn-primary btn-sm" disabled={isUpdatingProfile}>Save bio</button></div></form>
           <div className="mt-6 bg-base-300 rounded-xl p-6">
             <h2 className="text-lg font-medium  mb-4">Account Information</h2>
             <div className="space-y-3 text-sm">
