@@ -20,9 +20,10 @@ const MessageInput = () => {
       const stream=await navigator.mediaDevices.getUserMedia({audio:true});
       if(!activeRef.current){stream.getTracks().forEach(t=>t.stop());return;}
       micStream.current=stream;
-      const r=new MediaRecorder(stream);recorder.current=r;
+      const mimeType=["audio/webm;codecs=opus","audio/mp4","audio/ogg;codecs=opus"].find(t=>MediaRecorder.isTypeSupported(t));
+      const r=new MediaRecorder(stream,mimeType?{mimeType}:undefined);recorder.current=r;
       const chunks=[];r.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
-      r.onstop=()=>{stream.getTracks().forEach(t=>t.stop());micStream.current=null;setRecording(false);const blob=new Blob(chunks,{type:r.mimeType||"audio/webm"});if(blob.size>5500000){toast.error("Recording too large");return;}const reader=new FileReader();reader.onload=()=>{if(activeRef.current)setVoice(reader.result);};reader.readAsDataURL(blob);};
+      r.onstop=()=>{stream.getTracks().forEach(t=>t.stop());micStream.current=null;if(!activeRef.current)return;setRecording(false);const blob=new Blob(chunks,{type:r.mimeType||chunks[0]?.type||"audio/webm"});if(!blob.size){toast.error("No audio recorded");return;}if(blob.size>5500000){toast.error("Recording too large");return;}const reader=new FileReader();reader.onload=()=>{if(activeRef.current)setVoice(reader.result);};reader.readAsDataURL(blob);};
       r.start();setRecording(true);recordTimer.current=setTimeout(stopRecording,60000);
     }catch(e){micStream.current?.getTracks().forEach(t=>t.stop());toast.error(e.message||"Microphone unavailable");}finally{recordingPending.current=false;}
   };
@@ -171,7 +172,7 @@ const MessageInput = () => {
           data-sending={isSending}
           aria-label={isSending ? "Sending message" : "Send message"}
           aria-busy={isSending}
-          disabled={recording || isSending || (!text.trim() && !imagePreview)}
+          disabled={recording || isSending || (!text.trim() && !imagePreview && !voice)}
         >
           <Send size={22} />
         </button>
