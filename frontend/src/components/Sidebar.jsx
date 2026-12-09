@@ -7,12 +7,17 @@ import { Users } from "lucide-react";
 const Sidebar = () => {
   const { getUsers, users, selectedUser, setSelectedUser, isUsersLoading } = useChatStore();
 
-  const { onlineUsers } = useAuthStore();
+  const { onlineUsers, socket, authUser } = useAuthStore();
   const [showOnlineOnly, setShowOnlineOnly] = useState(false);
 
   useEffect(() => {
     getUsers();
-  }, [getUsers]);
+    const refresh = () => getUsers(true);
+    socket?.on("newMessage",refresh);
+    socket?.on("connect",refresh);
+    window.addEventListener("nexus-unread",refresh);
+    return ()=>{socket?.off("newMessage",refresh);socket?.off("connect",refresh);window.removeEventListener("nexus-unread",refresh);};
+  }, [getUsers,socket,authUser?._id]);
 
   const filteredUsers = showOnlineOnly
     ? users.filter((user) => onlineUsers.includes(user._id))
@@ -27,7 +32,7 @@ const Sidebar = () => {
           <Users className="size-6" />
           <span className="font-medium block">Chats</span>
         </div>
-        <div className="mt-3 hidden lg:block">
+        <div className="mt-3 block">
           <div className="liquid-tabs" data-online={showOnlineOnly} role="group" aria-label="Contact filter">
             <button type="button" aria-pressed={!showOnlineOnly} onClick={() => setShowOnlineOnly(false)}>All</button>
             <button type="button" aria-pressed={showOnlineOnly} onClick={() => setShowOnlineOnly(true)}>Online</button>
@@ -47,11 +52,7 @@ const Sidebar = () => {
             `}
           >
             <div className="relative">
-              <img
-                src={user.profilePic || "/avatar.png"}
-                alt={user.name}
-                className="size-12 object-cover rounded-full"
-              />
+              <img src={user.profilePic || "/avatar.png"} alt={user.fullName} className="size-12 object-cover rounded-full"/>
               {onlineUsers.includes(user._id) && (
                 <span
                   className="absolute bottom-0 right-0 size-3 bg-green-500 
@@ -61,12 +62,13 @@ const Sidebar = () => {
             </div>
 
             {/* User info - only visible on larger screens */}
-            <div className="block text-left min-w-0">
+            <div className="block text-left min-w-0 flex-1">
               <div className="font-medium truncate">{user.fullName}</div>
               <div className="text-sm text-zinc-400">
-                {onlineUsers.includes(user._id) ? "Online" : "Offline"}
+                {user.bio || (onlineUsers.includes(user._id) ? "Online" : "Offline")}
               </div>
             </div>
+            {user.unreadCount > 0 && <span className="nexus-unread">{user.unreadCount >= 3 ? "3+" : user.unreadCount} {user.unreadCount === 1 ? "message" : "messages"}</span>}
           </button>
         ))}
 
