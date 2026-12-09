@@ -2,6 +2,7 @@ import { useState } from "react";
 import { MessageSquare, Users, Phone, Circle } from "lucide-react";
 
 import { useChatStore } from "../store/useChatStore";
+import StatusPage from "../components/StatusPage";
 import Sidebar from "../components/Sidebar";
 import NoChatSelected from "../components/NoChatSelected";
 import ChatContainer from "../components/ChatContainer";
@@ -14,7 +15,7 @@ export default function HomePage(){
       {tab === "Chats" ? <div key="Chats" className="nexus-page-enter flex flex-1 min-h-0 overflow-hidden">
         <div className={selectedUser ? "glass-sidebar glass-sidebar-selected" : "glass-sidebar"}><Sidebar /></div>
         {selectedUser ? <ChatContainer key={selectedUser._id} /> : <div className="glass-desktop-empty flex-1"><NoChatSelected /></div>}
-      </div> : <section key={tab} className="nexus-page-enter flex-1 p-6 overflow-auto"><h1 className="text-3xl font-bold">{tab}</h1><p className="mt-4 opacity-70">{tab === "Status" ? "Status sharing is not available yet." : tab === "Groups" ? "Group conversations are not available yet." : "Voice and video calling are not available yet."}</p></section>}
+      </div> : tab === "Status" ? <StatusPage /> : <section key={tab} className="nexus-page-enter flex-1 p-6 overflow-auto"><h1 className="text-3xl font-bold">{tab}</h1><p className="mt-4 opacity-70">{tab === "Status" ? "Status sharing is not available yet." : tab === "Groups" ? "Group conversations are not available yet." : "Voice and video calling are not available yet."}</p></section>}
       <nav style={{"--tab-index":tabs.findIndex(([name])=>name===tab)}} className="glass-nav nexus-nav" aria-label="Main navigation">{tabs.map(([name,Icon])=><button key={name} type="button" aria-current={tab===name?"page":undefined} onClick={()=>{setSelectedUser(null);setTab(name);}}><Icon size={21}/><span>{name}</span></button>)}</nav>
     </div>
   </main>;
