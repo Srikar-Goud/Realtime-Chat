@@ -3,6 +3,7 @@ import { useAuthStore } from "../store/useAuthStore";
 import { Eye, EyeOff, Loader2, Lock, Mail, User } from "lucide-react";
 import { Link } from "react-router-dom";
 
+import GoogleSignIn from "../components/GoogleSignIn";
 import AuthBackdrop from "../components/AuthBackdrop";
 import AuthImagePattern from "../components/AuthImagePattern";
 import toast from "react-hot-toast";
@@ -15,7 +16,7 @@ const SignUpPage = () => {
     password: "",
   });
 
-  const { signup, isSigningUp } = useAuthStore();
+  const { signup, isSigningUp, isGoogleLoading } = useAuthStore();
 
   const validateForm = () => {
     if (!formData.fullName.trim()) return toast.error("Full name is required");
@@ -55,6 +56,8 @@ const SignUpPage = () => {
             </div>
           </div>
 
+          <GoogleSignIn/>
+          <div className="divider text-xs opacity-70">OR</div>
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="form-control">
               <label htmlFor="signup-name" className="label">
@@ -121,7 +124,7 @@ const SignUpPage = () => {
               </div>
             </div>
 
-            <button type="submit" className="btn btn-primary w-full talkly-auth-submit" disabled={isSigningUp}>
+            <button type="submit" className="btn btn-primary w-full talkly-auth-submit" disabled={isSigningUp||isGoogleLoading}>
               {isSigningUp ? (
                 <>
                   <Loader2 className="size-5 animate-spin" />

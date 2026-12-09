@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useAuthStore } from "../store/useAuthStore";
+import GoogleSignIn from "../components/GoogleSignIn";
 import AuthBackdrop from "../components/AuthBackdrop";
 import AuthImagePattern from "../components/AuthImagePattern";
 import { Link } from "react-router-dom";
@@ -11,7 +12,7 @@ const LoginPage = () => {
     email: "",
     password: "",
   });
-  const { login, isLoggingIn } = useAuthStore();
+  const { login, isLoggingIn, isGoogleLoading } = useAuthStore();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -38,6 +39,8 @@ const LoginPage = () => {
             </div>
           </div>
 
+          <GoogleSignIn/>
+          <div className="divider text-xs opacity-70">OR</div>
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="form-control">
@@ -87,7 +90,7 @@ const LoginPage = () => {
               </div>
             </div>
 
-            <button type="submit" className="btn btn-primary w-full talkly-auth-submit" disabled={isLoggingIn}>
+            <button type="submit" className="btn btn-primary w-full talkly-auth-submit" disabled={isLoggingIn||isGoogleLoading}>
               {isLoggingIn ? (
                 <>
                   <Loader2 className="h-5 w-5 animate-spin" />

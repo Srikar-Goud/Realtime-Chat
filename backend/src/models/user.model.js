@@ -15,6 +15,7 @@ const userSchema = new mongoose.Schema(
             type: String,
             required: true,
         },
+        googleSub: {type:String,unique:true,sparse:true},
         role: {type:String,enum:["user","admin"],default:"user"},
         pinnedChats: [{type:mongoose.Schema.Types.ObjectId,ref:"User"}],
         mutedChats: [{type:mongoose.Schema.Types.ObjectId,ref:"User"}],
