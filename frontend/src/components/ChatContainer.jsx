@@ -1,5 +1,5 @@
 import { useChatStore } from "../store/useChatStore";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import ChatHeader from "./ChatHeader";
 import MessageInput from "./MessageInput";
@@ -11,6 +11,7 @@ const ChatContainer = () => {
   const {
     messages,
     acknowledge,
+    reactToMessage,
     animatedMessageIds,
     getMessages,
     isMessagesLoading,
@@ -19,6 +20,13 @@ const ChatContainer = () => {
     unsubscribeFromMessages,
   } = useChatStore();
   const { authUser } = useAuthStore();
+  const [reactionId,setReactionId]=useState(null);
+  const hold=useRef(null);
+  const origin=useRef(null);
+  const cancelHold=()=>{clearTimeout(hold.current);hold.current=null;};
+  useEffect(()=>()=>clearTimeout(hold.current),[]);
+  useEffect(()=>{setReactionId(null);clearTimeout(hold.current);},[selectedUser._id]);
+  const emojis=["👍","❤️","😂","😮","😢","🙏","🔥"];
   const messageEndRef = useRef(null);
   const socket = useAuthStore(state=>state.socket);
 
@@ -79,8 +87,8 @@ const ChatContainer = () => {
                 <img
                   src={
                     message.senderId === authUser._id
-                      ? authUser.profilePic || "/avatar.png"
-                      : selectedUser.profilePic || "/avatar.png"
+                      ? authUser.profilePic || "/default-avatar.svg"
+                      : selectedUser.profilePic || "/default-avatar.svg"
                   }
                   alt="profile pic"
                 />
@@ -91,7 +99,7 @@ const ChatContainer = () => {
                 {formatMessageTime(message.createdAt)}
               </time>
             </div>
-            <div className={`chat-bubble flex flex-col liquid-bubble ${animatedMessageIds.includes(message._id) ? (message.senderId === authUser._id ? "liquid-outgoing" : "liquid-incoming") : ""}`}>
+            <div onContextMenu={e=>{e.preventDefault();setReactionId(message._id);}} onPointerDown={e=>{cancelHold();origin.current=[e.clientX,e.clientY];hold.current=setTimeout(()=>setReactionId(message._id),450);}} onPointerMove={e=>{if(origin.current && Math.hypot(e.clientX-origin.current[0],e.clientY-origin.current[1])>10)cancelHold();}} onPointerUp={cancelHold} onPointerCancel={cancelHold} onPointerLeave={cancelHold} className={`chat-bubble flex flex-col liquid-bubble ${animatedMessageIds.includes(message._id) ? (message.senderId === authUser._id ? "liquid-outgoing" : "liquid-incoming") : ""}`}>
               {message.image && (
                 <img
                   src={message.image}
@@ -101,6 +109,11 @@ const ChatContainer = () => {
               )}
               {message.text && <p>{message.text}</p>}
             </div>
+            <div className="chat-footer flex flex-wrap items-center gap-1 mt-1">
+              {Object.entries(message.reactions || {}).map(([uid,emoji])=><button key={uid} type="button" className="nexus-reaction-chip" title={uid===authUser._id?"Remove your reaction":"Reaction"} onClick={()=>uid===authUser._id?reactToMessage(message._id,""):setReactionId(message._id)}>{emoji}</button>)}
+              <button type="button" className="nexus-reaction-chip opacity-60" aria-label="React to message" onClick={()=>setReactionId(reactionId===message._id?null:message._id)}>☺</button>
+            </div>
+            {reactionId===message._id && <div className="chat-footer nexus-reaction-dock" role="group" aria-label="Choose reaction">{emojis.map(emoji=><button type="button" key={emoji} aria-label={"React "+emoji} onClick={()=>{reactToMessage(message._id,message.reactions?.[authUser._id]===emoji?"":emoji);setReactionId(null);}}>{emoji}</button>)}<button type="button" aria-label="Close reactions" onClick={()=>setReactionId(null)}>×</button></div>}
             {message._id === latestOutgoing && <div className="chat-footer text-xs opacity-70 mt-1">{message.seenAt ? "Seen" : message.deliveredAt ? "Delivered" : "Sent"}</div>}
           </div>
         ))}

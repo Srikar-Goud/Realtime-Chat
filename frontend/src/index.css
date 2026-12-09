@@ -36,3 +36,26 @@
 .glass-setting-group { border-radius:22px; overflow:hidden; background:oklch(var(--b1)); box-shadow:0 4px 18px #0001; }
 @media(max-width:767px){.glass-home{padding:64px 0 0}.glass-shell{border-radius:0;box-shadow:none}.glass-sidebar{width:100%}.glass-sidebar-selected,.glass-desktop-empty{display:none}.glass-shell:has(.glass-sidebar-selected) .glass-nav{display:none}.glass-shell:has(.glass-sidebar-selected) .liquid-composer{padding-bottom:max(12px,env(safe-area-inset-bottom))}.glass-shell .chat-image{display:none}}
 @media(min-width:768px) and (max-width:1023px){.glass-sidebar{width:240px}}
+
+.nexus-splash{height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.nexus-splash img{width:112px;height:112px;animation:nexus-breathe 1.4s ease-in-out infinite alternate}
+.nexus-splash h1{font-size:30px;font-weight:750;letter-spacing:-1px;animation:nexus-enter .45s both}
+@keyframes nexus-breathe{from{transform:scale(.92);opacity:.78}to{transform:scale(1.06);opacity:1}}
+@keyframes nexus-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.nexus-page-enter{animation:nexus-enter .26s ease-out both}
+.chat .liquid-bubble{border-radius:22px;min-height:0;padding:10px 15px}
+.chat-start .liquid-bubble{border-bottom-left-radius:8px}
+.chat-end .liquid-bubble{border-bottom-right-radius:8px}
+.chat .liquid-bubble:before{display:none}
+.nexus-nav{position:relative;isolation:isolate}
+.nexus-nav:before{content:"";position:absolute;z-index:-1;top:5px;bottom:5px;left:5px;width:calc((100% - 26px)/5);border-radius:28px;background:linear-gradient(155deg,#ffffff35,#ffffff0a);border:1px solid #ffffff40;box-shadow:inset 0 1px 2px #ffffff45,0 3px 12px #0002;transform:translateX(calc(var(--tab-index)*(100% + 4px)));transition:transform .4s cubic-bezier(.2,1.35,.4,1)}
+.nexus-nav [aria-current="page"]{background:transparent}
+.liquid-tabs{backdrop-filter:blur(18px);border:1px solid #ffffff24}
+.liquid-tabs:before{background:linear-gradient(150deg,#ffffff40,#ffffff12);box-shadow:inset 0 1px 1px #ffffff50,0 2px 8px #0002}
+.nexus-unread{font-size:11px;white-space:nowrap;background:#087c50;color:white;border-radius:999px;padding:4px 8px}
+.nexus-reaction-chip{font-size:13px;line-height:1.3;padding:2px 6px;border-radius:99px;background:color-mix(in srgb,currentColor 8%,transparent)}
+.nexus-reaction-dock,.nexus-emoji-picker{display:flex;flex-wrap:wrap;gap:4px;padding:8px;border-radius:24px;background:oklch(var(--b2));border:1px solid #ffffff35;box-shadow:0 4px 18px #0002;animation:nexus-enter .2s both}
+.nexus-reaction-dock button,.nexus-emoji-picker button{font-size:23px;padding:4px;transition:transform .18s}
+.nexus-reaction-dock button:hover,.nexus-emoji-picker button:hover{transform:scale(1.2)}
+@media(max-width:767px){.liquid-composer .btn-circle{width:36px;height:36px;min-height:36px}.liquid-composer .input{min-width:0}}
+@media(prefers-reduced-motion:reduce){.nexus-splash img,.nexus-splash h1,.nexus-page-enter,.nexus-reaction-dock,.nexus-emoji-picker{animation:none}.nexus-nav:before{transition:none}}

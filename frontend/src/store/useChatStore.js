@@ -15,8 +15,8 @@ export const useChatStore = create((set, get) => ({
   isUsersLoading: false,
   isMessagesLoading: false,
 
-  getUsers: async () => {
-    set({ isUsersLoading: true });
+  getUsers: async (quiet = false) => {
+    if(!quiet) set({ isUsersLoading: true });
     try {
       const res = await axiosInstance.get("/messages/users");
       set({ users: res.data });
@@ -68,8 +68,15 @@ export const useChatStore = create((set, get) => ({
         const res = await axiosInstance.post("/messages/receipts", {ids:ids.slice(i,i+100), seen});
         const receipts = new Map(res.data.map(r => [r._id,r]));
         set(state => ({messages:state.messages.map(m => receipts.has(m._id) ? mergeReceipt(m,receipts.get(m._id)) : m)}));
+        if(seen) window.dispatchEvent(new Event("nexus-unread"));
       } catch (error) { console.error("Receipt failed", error); }
     }
+  },
+  reactToMessage: async (id,emoji) => {
+    try {
+      const {data}=await axiosInstance.put("/messages/reaction/"+id,{emoji});
+      set(state=>({messages:state.messages.map(m=>m._id===data._id?{...m,reactions:data.reactions}:m)}));
+    } catch(error){toast.error(error.response?.data?.message || "Reaction failed");}
   },
   subscribeToMessages: () => {
     const { selectedUser } = get();
@@ -78,6 +85,7 @@ export const useChatStore = create((set, get) => ({
     const socket = useAuthStore.getState().socket;
 
     if (!socket) return;
+    socket.on("messageReaction", data=>set(state=>({messages:state.messages.map(m=>m._id===data._id?{...m,reactions:data.reactions}:m)})));
     socket.on("messageReceipt", receipt => {
       set(state => ({receiptCache:{...state.receiptCache,[receipt._id]:mergeReceipt(state.receiptCache[receipt._id] || {},receipt)},messages:state.messages.map(m => m._id === receipt._id ? mergeReceipt(m,receipt) : m)}));
     });
@@ -97,6 +105,7 @@ export const useChatStore = create((set, get) => ({
   unsubscribeFromMessages: () => {
     const socket = useAuthStore.getState().socket;
     socket?.off("messageReceipt");
+    socket?.off("messageReaction");
     // Keep the global delivery acknowledgement listener registered by auth.
     if (get().messageListener) socket?.off("newMessage", get().messageListener);
   },
