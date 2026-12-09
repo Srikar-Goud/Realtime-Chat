@@ -39,6 +39,7 @@ export const signup = async (req, res) => {
         profilePic: newUser.profilePic,
         bio: newUser.bio,
         role: newUser.role,
+        googleLinked: !!newUser.googleSub,
       });
     } else {
       res.status(400).json({ message: "Invalid user data" });
@@ -72,6 +73,7 @@ export const login = async (req, res) => {
       profilePic: user.profilePic,
       bio: user.bio,
       role: user.role,
+      googleLinked: !!user.googleSub,
     });
   } catch (error) {
     console.log("Error in login controller", error.message);
@@ -103,7 +105,7 @@ export const updateProfile = async (req, res) => {
     }
     if (!Object.keys(updates).length) return res.status(400).json({message:"No profile changes"});
     const updatedUser = await User.findByIdAndUpdate(req.user._id, updates, {new:true,runValidators:true}).select("-password");
-    res.status(200).json(updatedUser);
+    const {googleSub,...safe}=updatedUser.toObject();res.status(200).json({...safe,googleLinked:!!googleSub});
   } catch (error) {
     console.log("error in update profile:", error);
     res.status(500).json({ message: "Internal server error" });
@@ -112,7 +114,7 @@ export const updateProfile = async (req, res) => {
 
 export const checkAuth = (req, res) => {
   try {
-    res.status(200).json(req.user);
+    const {googleSub,...safe}=req.user.toObject();res.status(200).json({...safe,googleLinked:!!googleSub});
   } catch (error) {
     console.log("Error in checkAuth controller", error.message);
     res.status(500).json({ message: "Internal Server Error" });
