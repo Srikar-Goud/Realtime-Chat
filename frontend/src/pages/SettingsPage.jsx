@@ -1,6 +1,11 @@
 import { THEMES } from "../constants";
 import { useThemeStore } from "../store/useThemeStore";
-import { Send } from "lucide-react";
+import { Send, ChevronRight, ChevronLeft, Shield, User, Bell, Database, Users, RefreshCw, HelpCircle, Palette } from "lucide-react";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { useAuthStore } from "../store/useAuthStore";
+import toast from "react-hot-toast";
+const sections = [["Account",User],["Privacy and Security",Shield],["Theme",Palette],["Notifications",Bell],["Storage and Data",Database],["Invite Friends",Users],["App Updates",RefreshCw],["Help and Feedback",HelpCircle]];
 
 const PREVIEW_MESSAGES = [
   { id: 1, content: "Hey! How's it going?", isSent: false },
@@ -10,8 +15,35 @@ const PREVIEW_MESSAGES = [
 const SettingsPage = () => {
   const { theme, setTheme } = useThemeStore();
 
+  const [section,setSection] = useState("");
+  const {authUser,logout} = useAuthStore();
+  const share = async () => {
+    try {
+      if (navigator.share) await navigator.share({title:"NexusChat",url:location.origin});
+      else { await navigator.clipboard.writeText(location.origin); toast.success("Invite link copied"); }
+    } catch (e) { if (e.name !== "AbortError") toast.error("Could not share link"); }
+  };
+  if (!section) return <main className="glass-settings bg-base-200">
+    <Link to="/" className="btn btn-ghost btn-sm"><ChevronLeft size={18}/> Chats</Link>
+    <h1 className="text-3xl font-bold my-4">Settings</h1>
+    {authUser && <Link to="/profile" className="glass-setting-row glass-setting-group mb-5"><img src={authUser.profilePic || "/avatar.png"} className="size-14 rounded-full object-cover" alt=""/><div className="flex-1 min-w-0"><strong>{authUser.fullName}</strong><p className="text-sm opacity-60 truncate">{authUser.email}</p></div><ChevronRight size={18}/></Link>}
+    <div className="glass-setting-group">{sections.map(([name,Icon])=><button key={name} className="glass-setting-row" onClick={()=>setSection(name)}><span className="p-2 rounded-xl bg-primary/10 text-primary"><Icon size={20}/></span><span className="flex-1">{name}</span><ChevronRight size={16}/></button>)}</div>
+  </main>;
+  if (section !== "Theme") return <main className="glass-settings bg-base-200">
+    <button onClick={()=>setSection("")} className="btn btn-ghost btn-sm"><ChevronLeft size={18}/> Settings</button><h1 className="text-2xl font-bold my-4">{section}</h1>
+    <div className="glass-setting-group p-4 space-y-4">
+    {section==="Account" && <><Link className="btn btn-block" to="/profile">Edit profile</Link>{authUser && <button className="btn btn-error btn-outline btn-block" onClick={logout}>Log out</button>}</>}
+    {section==="Privacy and Security" && <><p>Sessions use authentication cookies. Read receipts are currently enabled for direct chats.</p><p className="opacity-70 text-sm">Privacy controls and end-to-end encryption are not implemented.</p></>}
+    {section==="Notifications" && <><p>Browser notification permission: {typeof Notification==="undefined"?"Unsupported":Notification.permission}</p><p className="opacity-70 text-sm">Background push notifications are not implemented.</p></>}
+    {section==="Storage and Data" && <><p>Chat images are uploaded to cloud storage. Message history is stored on the server.</p><p className="opacity-70 text-sm">Storage usage and data management controls are not available yet.</p></>}
+    {section==="Invite Friends" && <button className="btn btn-primary btn-block" onClick={share}>Share invite link</button>}
+    {section==="App Updates" && <><p>Web app updates are delivered when a new version is deployed.</p><button className="btn btn-block" onClick={()=>location.reload()}>Reload app</button></>}
+    {section==="Help and Feedback" && <><p>Report bugs or suggest improvements on GitHub. Do not include private messages or passwords.</p><a className="btn btn-block" href="https://github.com/Srikar-Goud/Realtime-Chat/issues" target="_blank" rel="noreferrer">Open feedback page</a></>}
+    </div>
+  </main>;
   return (
-    <div className="h-screen container mx-auto px-4 pt-20 max-w-5xl">
+    <div className="glass-settings">
+      <button className="btn btn-ghost btn-sm mb-4" onClick={()=>setSection("")}><ChevronLeft size={18}/> Settings</button>
       <div className="space-y-6">
         <div className="flex flex-col gap-1">
           <h2 className="text-lg font-semibold">Theme</h2>
