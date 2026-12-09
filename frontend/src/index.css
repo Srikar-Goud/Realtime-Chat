@@ -72,3 +72,5 @@
 @keyframes nexus-slide-out{to{transform:translateX(25%);opacity:0}}
 @media(max-width:767px){.glass-conversation{padding-top:env(safe-area-inset-top)}.nexus-slide-in{animation-name:nexus-mobile-in}@keyframes nexus-mobile-in{from{transform:translateX(100%)}to{transform:none}}.nexus-message-meta{grid-column:2}.liquid-composer .btn-circle{width:32px;height:32px;min-height:32px}}
 @media(prefers-reduced-motion:reduce){.nexus-slide-in,.nexus-slide-out{animation:none}}
+
+.chat-start .nexus-message-meta{grid-column:2}.chat-end .nexus-message-meta{grid-column:1}.nexus-reactions{grid-row:3}.nexus-message-meta.nexus-reaction-dock{grid-row:4}.nexus-receipt{grid-row:5}
