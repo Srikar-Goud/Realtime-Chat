@@ -121,7 +121,7 @@ const ChatContainer = () => {
               {message.audio && <audio controls preload="none" src={message.audio} className="nexus-voice-player"/>}
               {message.text && <p>{message.text}</p>}
             </div>
-            <div className="nexus-message-meta flex flex-wrap items-center gap-1 mt-1">
+            <div className="nexus-message-meta nexus-reactions flex flex-wrap items-center gap-1 mt-1">
               {Object.entries(message.reactions || {}).map(([uid,emoji])=><button key={uid} type="button" className="nexus-reaction-chip" title={uid===authUser._id?"Remove your reaction":"Reaction"} onClick={()=>uid===authUser._id?reactToMessage(message._id,""):setReactionId(message._id)}>{emoji}</button>)}
               <button type="button" className="nexus-reaction-chip opacity-60" aria-label="React to message" onClick={()=>setReactionId(reactionId===message._id?null:message._id)}>☺</button>
             </div>
