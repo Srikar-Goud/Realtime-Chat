@@ -8,6 +8,9 @@ const Sidebar = () => {
   const { getUsers, users, selectedUser, setSelectedUser, isUsersLoading } = useChatStore();
 
   const { onlineUsers, socket, authUser } = useAuthStore();
+  const [query,setQuery]=useState("");
+  const [searchOpen,setSearchOpen]=useState(false);
+  useEffect(()=>{const show=()=>setSearchOpen(v=>!v);window.addEventListener("nexus-search",show);return()=>window.removeEventListener("nexus-search",show);},[]);
   const [showOnlineOnly, setShowOnlineOnly] = useState(false);
 
   useEffect(() => {
@@ -19,9 +22,7 @@ const Sidebar = () => {
     return ()=>{socket?.off("newMessage",refresh);socket?.off("connect",refresh);window.removeEventListener("nexus-unread",refresh);};
   }, [getUsers,socket,authUser?._id]);
 
-  const filteredUsers = showOnlineOnly
-    ? users.filter((user) => onlineUsers.includes(user._id))
-    : users;
+  const filteredUsers = users.filter(user=>(!showOnlineOnly || onlineUsers.includes(user._id)) && user.fullName.toLowerCase().includes(query.toLowerCase()));
 
   if (isUsersLoading) return <SidebarSkeleton />;
 
@@ -32,6 +33,7 @@ const Sidebar = () => {
           <Users className="size-6" />
           <span className="font-medium block">Chats</span>
         </div>
+        {searchOpen && <input autoFocus type="search" className="input input-bordered w-full mt-3 rounded-full" placeholder="Search chats" value={query} onChange={e=>setQuery(e.target.value)}/>}
         <div className="mt-3 block">
           <div className="liquid-tabs" data-online={showOnlineOnly} role="group" aria-label="Contact filter">
             <button type="button" aria-pressed={!showOnlineOnly} onClick={() => setShowOnlineOnly(false)}>All</button>
