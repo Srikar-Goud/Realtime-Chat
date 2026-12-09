@@ -12,6 +12,8 @@ const messageSchema = new mongoose.Schema(
       ref: "User",
       required: true,
     },
+    deliveredAt: { type: Date, default: null },
+    seenAt: { type: Date, default: null },
     text: {
       type: String,
     },

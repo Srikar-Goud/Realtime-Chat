@@ -1,6 +1,7 @@
 import { Server } from "socket.io";
 import http from "http";
 import express from "express";
+import jwt from "jsonwebtoken";
 import User from "../models/user.model.js";
 
 const app = express();
@@ -8,7 +9,8 @@ const server = http.createServer(app);
 
 const io = new Server(server, {
   cors: {
-    origin: ["http://localhost:5173"],
+    origin: ["http://localhost:5173", "https://realtime-chat-nd8v.onrender.com"],
+    credentials: true,
   },
 });
 
@@ -19,10 +21,20 @@ export function getReceiverSocketId(userId) {
 // used to store online users
 const userSocketMap = new Map(); // {userId: socketId}
 
+io.use(async (socket, next) => {
+  try {
+    const cookie = (socket.handshake.headers.cookie || "").split(";").map(v => v.trim()).find(v => v.startsWith("jwt="));
+    const token = cookie && decodeURIComponent(cookie.slice(4));
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    if (!await User.exists({_id:decoded.userId})) return next(new Error("Unauthorized"));
+    socket.data.userId = String(decoded.userId);
+    next();
+  } catch { next(new Error("Unauthorized")); }
+});
 io.on("connection", (socket) => {
   console.log("A user connected", socket.id);
 
-  const userId = socket.handshake.query.userId;
+  const userId = socket.data.userId;
   if (userId) userSocketMap.set(userId, socket.id);
 
   // io.emit() is used to send events to all the connected clients
@@ -30,6 +42,8 @@ io.on("connection", (socket) => {
 
   socket.on("disconnect", async () => {
     console.log("A user disconnected", socket.id);
+    if (userSocketMap.get(userId) !== socket.id) return;
+    userSocketMap.delete(userId);
     if( userId){
       await User.findByIdAndUpdate(userId, 
         {
@@ -37,7 +51,6 @@ io.on("connection", (socket) => {
         }
       );
     }
-    userSocketMap.delete(userId);
     io.emit("getOnlineUsers", Array.from(userSocketMap.keys()));
   });
 });
