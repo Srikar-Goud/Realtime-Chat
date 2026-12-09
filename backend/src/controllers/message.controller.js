@@ -27,7 +27,7 @@ export const getMessages = async (req, res) => {
         { senderId: myId, receiverId: userToChatId },
         { senderId: userToChatId, receiverId: myId },
       ],
-    });
+    }).sort({ createdAt: 1, _id: 1 });
 
     res.status(200).json(messages);
   } catch (error) {
@@ -67,5 +67,24 @@ export const sendMessage = async (req, res) => {
   } catch (error) {
     console.log("Error in sendMessage controller: ", error.message);
     res.status(500).json({ error: "Internal server error" });
+  }
+};
+export const acknowledgeMessages = async (req, res) => {
+  try {
+    const { ids, seen } = req.body;
+    if (!Array.isArray(ids) || ids.length > 100 || ids.some(id => typeof id !== "string" || !/^[a-f0-9]{24}$/i.test(id)) || typeof seen !== "boolean") return res.status(400).json({message:"Invalid receipt"});
+    const filter = { _id: { $in: ids }, receiverId: req.user._id };
+    const now = new Date();
+    await Message.updateMany({...filter, deliveredAt: null}, {$set:{deliveredAt:now}});
+    if (seen) await Message.updateMany({...filter, seenAt:null}, {$set:{seenAt:now}});
+    const receipts = await Message.find(filter).select("senderId receiverId deliveredAt seenAt").lean();
+    for (const receipt of receipts) {
+      const socketId = getReceiverSocketId(String(receipt.senderId));
+      if (socketId) io.to(socketId).emit("messageReceipt", receipt);
+    }
+    res.json(receipts);
+  } catch (error) {
+    console.error("Receipt error", error.message);
+    res.status(500).json({message:"Could not acknowledge messages"});
   }
 };
