@@ -2,7 +2,7 @@ import { useState,useEffect,useRef } from "react";
 import { Link,useLocation } from "react-router-dom";
 import { useAuthStore } from "../store/useAuthStore";
 import { useChatStore } from "../store/useChatStore";
-import { Search,MoreVertical,Camera,RefreshCw,Grid3X3 } from "lucide-react";
+import { Search,MoreVertical,Camera } from "lucide-react";
 export default function Navbar(){
  const {authUser}=useAuthStore();
  const selected=useChatStore(s=>s.selectedUser);
