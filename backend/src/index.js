@@ -1,4 +1,7 @@
 import express from 'express';
+import mongoose from 'mongoose';
+import Call from './models/call.model.js';
+import {protectRoute} from './middleware/auth.middleware.js';
 import dotenv from 'dotenv';
 dotenv.config();
 
@@ -28,6 +31,8 @@ app.use(cors({
     credentials: true,
 }));
 
+app.get("/api/health",(req,res)=>res.status(mongoose.connection.readyState===1?200:503).json({ok:mongoose.connection.readyState===1}));
+app.get("/api/calls",protectRoute,async(req,res)=>{try{res.json(await Call.find({$or:[{caller:req.user._id},{callee:req.user._id}]}).sort({createdAt:-1}).limit(100).populate("caller callee","fullName profilePic").lean());}catch{res.status(500).json({message:"Could not load calls"});}});
 app.use("/api/auth", authRoutes);
 app.use("/api/messages", messageRoutes);
 app.use("/api/status", statusRoutes);
