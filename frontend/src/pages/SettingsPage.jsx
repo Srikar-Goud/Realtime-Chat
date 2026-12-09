@@ -1,11 +1,12 @@
 import { THEMES } from "../constants";
 import { useThemeStore } from "../store/useThemeStore";
 import { Send, ChevronRight, ChevronLeft, Shield, User, Bell, Database, Users, RefreshCw, HelpCircle, Palette } from "lucide-react";
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { useAuthStore } from "../store/useAuthStore";
+import { axiosInstance } from "../lib/axios";
 import toast from "react-hot-toast";
-const sections = [["Account",User],["Privacy and Security",Shield],["Theme",Palette],["Notifications",Bell],["Storage and Data",Database],["Invite Friends",Users],["App Updates",RefreshCw],["Help and Feedback",HelpCircle]];
+const sections = [["Account",User],["Privacy and Security",Shield],["Blocked Contacts",Shield],["Theme",Palette],["Notifications",Bell],["Storage and Data",Database],["Invite Friends",Users],["App Updates",RefreshCw],["Help and Feedback",HelpCircle]];
 
 const PREVIEW_MESSAGES = [
   { id: 1, content: "Hey! How's it going?", isSent: false },
@@ -15,7 +16,10 @@ const PREVIEW_MESSAGES = [
 const SettingsPage = () => {
   const { theme, setTheme } = useThemeStore();
 
-  const [section,setSection] = useState("");
+  const [params]=useSearchParams();
+  const [section,setSection] = useState(params.get("section")==="Theme"?"Theme":"");
+  const [blocked,setBlocked]=useState([]);
+  useEffect(()=>{if(section==="Blocked Contacts")axiosInstance.get("/messages/users").then(r=>setBlocked(r.data.filter(u=>u.blocked))).catch(()=>toast.error("Could not load blocked contacts"));},[section]);
   const {authUser,logout} = useAuthStore();
   const share = async () => {
     try {
@@ -32,6 +36,7 @@ const SettingsPage = () => {
   if (section !== "Theme") return <main className="glass-settings bg-base-200">
     <button onClick={()=>setSection("")} className="btn btn-ghost btn-sm"><ChevronLeft size={18}/> Settings</button><h1 className="text-2xl font-bold my-4">{section}</h1>
     <div className="glass-setting-group p-4 space-y-4">
+    {section==="Blocked Contacts" && <>{blocked.length===0 && <p>No blocked contacts</p>}{blocked.map(u=><div key={u._id} className="flex items-center justify-between gap-2"><span>{u.fullName}</span><button className="btn btn-sm" onClick={async()=>{try{await axiosInstance.put("/messages/block/"+u._id,{blocked:false});setBlocked(list=>list.filter(x=>x._id!==u._id));}catch{toast.error("Could not unblock");}}}>Unblock</button></div>)}</>}
     {section==="Account" && <><Link className="btn btn-block" to="/profile">Edit profile</Link>{authUser && <button className="btn btn-error btn-outline btn-block" onClick={logout}>Log out</button>}</>}
     {section==="Privacy and Security" && <><p>Sessions use authentication cookies. Read receipts are currently enabled for direct chats.</p><p className="opacity-70 text-sm">Privacy controls and end-to-end encryption are not implemented.</p></>}
     {section==="Notifications" && <><p>Browser notification permission: {typeof Notification==="undefined"?"Unsupported":Notification.permission}</p><p className="opacity-70 text-sm">Background push notifications are not implemented.</p></>}

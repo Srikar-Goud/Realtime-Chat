@@ -59,3 +59,20 @@
 .nexus-reaction-dock button:hover,.nexus-emoji-picker button:hover{transform:scale(1.2)}
 @media(max-width:767px){.liquid-composer .btn-circle{width:36px;height:36px;min-height:36px}.liquid-composer .input{min-width:0}}
 @media(prefers-reduced-motion:reduce){.nexus-splash img,.nexus-splash h1,.nexus-page-enter,.nexus-reaction-dock,.nexus-emoji-picker{animation:none}.nexus-nav:before{transition:none}}
+
+.glass-conversation{padding-top:12px}
+.nexus-nav:before{width:calc((100% - 22px)/4)}
+.nexus-message-meta{grid-column:2;grid-row:auto;justify-self:start;max-width:100%}
+.chat-end .nexus-message-meta{justify-self:end}
+.nexus-receipt{display:block;clear:both}
+.nexus-voice-player{width:240px;max-width:100%;height:42px}
+.nexus-slide-in{animation:nexus-slide-in .25s ease-out both}
+.nexus-slide-out{animation:nexus-slide-out .22s ease-in both}
+@keyframes nexus-slide-in{from{transform:translateX(18%);opacity:.6}to{transform:none;opacity:1}}
+@keyframes nexus-slide-out{to{transform:translateX(25%);opacity:0}}
+@media(max-width:767px){.glass-conversation{padding-top:env(safe-area-inset-top)}.nexus-slide-in{animation-name:nexus-mobile-in}@keyframes nexus-mobile-in{from{transform:translateX(100%)}to{transform:none}}.nexus-message-meta{grid-column:2}.liquid-composer .btn-circle{width:32px;height:32px;min-height:32px}}
+@media(prefers-reduced-motion:reduce){.nexus-slide-in,.nexus-slide-out{animation:none}}
+
+.chat-start .nexus-message-meta{grid-column:2}.chat-end .nexus-message-meta{grid-column:1}.nexus-reactions{grid-row:3}.nexus-message-meta.nexus-reaction-dock{grid-row:4}.nexus-receipt{grid-row:5}
+
+.glass-settings{padding-top:max(20px,env(safe-area-inset-top))}.glass-conversation .glass-nav{display:none}.chat-end .nexus-message-meta{grid-column:1}.chat-start .nexus-message-meta{grid-column:2}
