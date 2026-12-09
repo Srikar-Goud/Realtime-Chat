@@ -16,7 +16,7 @@ import { Toaster } from "react-hot-toast";
 
 const App = () => {
   const { authUser, checkAuth, isCheckingAuth } = useAuthStore();
-  const { theme } = useThemeStore();
+  const { theme, reduceMotion } = useThemeStore();
 
 
 
@@ -28,12 +28,12 @@ const App = () => {
 
   if (isCheckingAuth && !authUser)
     return (
-      <div data-theme={theme} className="nexus-splash bg-base-100"><img src="/nexus-logo.svg" alt="NexusChat" /><h1>NexusChat</h1><span role="status" className="sr-only">Loading NexusChat</span>
+      <div data-theme={theme} data-reduce-motion={reduceMotion} className="nexus-splash bg-base-100"><img src="/talkly-logo.svg" alt="Talkly" /><h1>Talkly</h1><span role="status" className="sr-only">Loading Talkly</span>
       </div>
     );
 
   return (
-    <div data-theme={theme}>
+    <div data-theme={theme} data-reduce-motion={reduceMotion}>
       <Navbar />
 
       <Routes>

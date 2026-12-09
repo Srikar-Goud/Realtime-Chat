@@ -1,6 +1,7 @@
 import { useChatStore } from "../store/useChatStore";
 import { useEffect, useRef, useState } from "react";
 
+import { useThemeStore } from "../store/useThemeStore";
 import toast from "react-hot-toast";
 import { axiosInstance } from "../lib/axios";
 import ChatHeader from "./ChatHeader";
@@ -22,13 +23,14 @@ const ChatContainer = () => {
     unsubscribeFromMessages,
   } = useChatStore();
   const { authUser } = useAuthStore();
+  const reduceMotion=useThemeStore(s=>s.reduceMotion);
   const [details,setDetails]=useState(false);
   const [report,setReport]=useState(false);
   const [reason,setReason]=useState("");
   const [leaving,setLeaving]=useState(false);
   const users=useChatStore(s=>s.users);
   const blocked=users.find(u=>u._id===selectedUser._id)?.blocked ?? selectedUser.blocked;
-  const back=()=>{if(leaving)return;setLeaving(true);setTimeout(()=>{if(useChatStore.getState().selectedUser?._id===selectedUser._id)useChatStore.getState().setSelectedUser(null);},220);};
+  const back=()=>{if(leaving)return;setLeaving(true);setTimeout(()=>{if(useChatStore.getState().selectedUser?._id===selectedUser._id)useChatStore.getState().setSelectedUser(null);},reduceMotion||window.matchMedia("(prefers-reduced-motion: reduce)").matches?0:220);};
   const action=async(kind)=>{try{if(kind==="clear"){if(!window.confirm("Clear this chat for you only?"))return;await axiosInstance.delete("/messages/clear/"+selectedUser._id);useChatStore.setState({messages:[],animatedMessageIds:[],receiptCache:{},requestVersion:useChatStore.getState().requestVersion+1,isMessagesLoading:false});await useChatStore.getState().getUsers(true);toast.success("Chat cleared for you");}else if(kind==="block"){if(!blocked&&!window.confirm("Block this contact?"))return;await axiosInstance.put("/messages/block/"+selectedUser._id,{blocked:!blocked});await useChatStore.getState().getUsers(true);toast.success(blocked?"Contact unblocked":"Contact blocked");}else{await axiosInstance.post("/messages/report/"+selectedUser._id,{reason});setReport(false);setReason("");toast.success("Report submitted");}}catch(e){toast.error(e.response?.data?.message||"Action failed");}};
   const [reactionId,setReactionId]=useState(null);
   const hold=useRef(null);
@@ -51,9 +53,9 @@ const ChatContainer = () => {
 
   useEffect(() => {
     if (messageEndRef.current && messages) {
-      messageEndRef.current.scrollIntoView({ behavior: "smooth" });
+      messageEndRef.current.scrollIntoView({ behavior: reduceMotion||window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth" });
     }
-  }, [messages.length]);
+  }, [messages.length,reduceMotion]);
 
   useEffect(() => {
     if (isMessagesLoading || details) return;

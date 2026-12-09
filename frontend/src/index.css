@@ -76,3 +76,23 @@
 .chat-start .nexus-message-meta{grid-column:2}.chat-end .nexus-message-meta{grid-column:1}.nexus-reactions{grid-row:3}.nexus-message-meta.nexus-reaction-dock{grid-row:4}.nexus-receipt{grid-row:5}
 
 .glass-settings{padding-top:max(20px,env(safe-area-inset-top))}.glass-conversation .glass-nav{display:none}.chat-end .nexus-message-meta{grid-column:1}.chat-start .nexus-message-meta{grid-column:2}
+
+/* Talkly motion and story viewer */
+.talkly-settings-enter{animation:talkly-panel-in .28s cubic-bezier(.2,.75,.3,1) both}
+@keyframes talkly-panel-in{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+.glass-setting-row{transition:background .18s ease,transform .18s ease}
+.glass-setting-row:active{transform:scale(.985);background:color-mix(in srgb,currentColor 7%,transparent)}
+.dropdown-content{animation:nexus-enter .18s ease-out both}
+.talkly-status-panel{display:flex;flex-direction:column;overflow:hidden}
+.talkly-status-scroll{flex:1;min-height:0;overflow:auto;padding-bottom:92px}
+.talkly-status-camera{position:absolute;right:20px;bottom:16px;width:56px;height:56px;z-index:5;background:#ff605d;color:white;border:0}
+.talkly-story-view{position:fixed;inset:0;z-index:1000;background:#000;color:white;display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));height:100dvh;box-sizing:border-box;animation:talkly-story-in .24s ease-out both}
+.talkly-story-track{height:3px;flex-shrink:0;background:#ffffff40;border-radius:99px;overflow:hidden;margin-bottom:12px}
+.talkly-story-track>div{height:100%;background:#fff;border-radius:99px}
+.talkly-story-media{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:pan-y}
+.talkly-story-media img{height:100%;width:100%;object-fit:contain;animation:talkly-story-in .2s ease-out both}
+@keyframes talkly-story-in{from{opacity:.25}to{opacity:1}}
+[data-reduce-motion="true"] *,[data-reduce-motion="true"] *::before,[data-reduce-motion="true"] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+[data-reduce-motion="true"] .glass-nav,[data-reduce-motion="true"] .liquid-tabs,[data-reduce-motion="true"] header{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body:has([data-reduce-motion="true"]) .talkly-story-view,body:has([data-reduce-motion="true"]) .talkly-story-media img{animation:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
