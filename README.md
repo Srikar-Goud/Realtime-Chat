@@ -1,4 +1,4 @@
-#  Full Stack Realtime Chat App 
+#  Talkly 
 
 Highlights:
 
