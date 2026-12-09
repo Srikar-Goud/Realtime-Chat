@@ -1,3 +1,4 @@
+import CallOverlay from "./components/CallOverlay";
 import AdminPage from "./pages/AdminPage";
 import Navbar from "./components/Navbar";
 
@@ -46,6 +47,7 @@ const App = () => {
         <Route path="/profile" element={authUser ? <ProfilePage /> : <Navigate to="/login" />} />
       </Routes>
 
+      {authUser&&<CallOverlay key={authUser._id}/>}
       <Toaster />
     </div>
   );
