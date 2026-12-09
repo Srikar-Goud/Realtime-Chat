@@ -2,14 +2,16 @@ import { Server } from "socket.io";
 import http from "http";
 import express from "express";
 import jwt from "jsonwebtoken";
+import {isAllowedOrigin} from "./origins.js";
 import User from "../models/user.model.js";
 
 const app = express();
 const server = http.createServer(app);
 
 const io = new Server(server, {
+  allowRequest:(req,cb)=>cb(null,!req.headers.origin||isAllowedOrigin(req.headers.origin)),
   cors: {
-    origin: ["http://localhost:5173", "https://realtime-chat-nd8v.onrender.com"],
+    origin: (origin,cb)=>cb(null,!origin||isAllowedOrigin(origin)),
     credentials: true,
   },
 });
