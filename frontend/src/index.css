@@ -166,3 +166,5 @@ body:has([data-reduce-motion="true"]) .talkly-story-view,body:has([data-reduce-m
 @media(pointer:coarse),(prefers-reduced-motion:reduce){.talkly-auth-spot{display:none}}
 [data-reduce-motion="true"] .talkly-auth-spot{display:none}
 [data-reduce-motion="true"] .talkly-aurora{will-change:auto}
+
+.glass-conversation .glass-nav.talkly-show-nav{display:flex}.talkly-show-nav{flex-shrink:0}.talkly-viewers{position:absolute;bottom:0;left:0;right:0;max-height:65dvh;overflow:auto;background:#22232a;color:white;padding:20px;border-radius:24px 24px 0 0;box-shadow:0 -8px 30px #0006;z-index:3;animation:nexus-enter .2s both}
