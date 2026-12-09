@@ -3,6 +3,7 @@ import { useAuthStore } from "../store/useAuthStore";
 import { Eye, EyeOff, Loader2, Lock, Mail, User } from "lucide-react";
 import { Link } from "react-router-dom";
 
+import AuthBackdrop from "../components/AuthBackdrop";
 import AuthImagePattern from "../components/AuthImagePattern";
 import toast from "react-hot-toast";
 
@@ -36,6 +37,7 @@ const SignUpPage = () => {
 
   return (
     <div className="talkly-auth-layout grid lg:grid-cols-2">
+      <AuthBackdrop/>
       {/* left side */}
       <div className="talkly-auth-form flex flex-col justify-center items-center p-6 sm:p-12">
         <div className="talkly-auth-card w-full max-w-md space-y-6">
