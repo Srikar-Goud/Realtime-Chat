@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { MessageSquare, Users, Phone, Circle } from "lucide-react";
 
 import { useChatStore } from "../store/useChatStore";
@@ -10,6 +10,7 @@ const tabs = [["Chats",MessageSquare],["Status",Circle],["Groups",Users],["Calls
 export default function HomePage(){
   const {selectedUser,setSelectedUser} = useChatStore();
   const [tab,setTab] = useState("Chats");
+  useEffect(()=>{const search=()=>{if(tab!=="Chats"){setTab("Chats");setTimeout(()=>window.dispatchEvent(new Event("nexus-search")),100);}};window.addEventListener("nexus-search",search);return()=>window.removeEventListener("nexus-search",search);},[tab]);
   return <main className={selectedUser ? "glass-home glass-conversation bg-base-200" : "glass-home bg-base-200"}>
     <div className="glass-shell bg-base-100">
       {tab === "Chats" ? <div key="Chats" className="nexus-page-enter flex flex-1 min-h-0 overflow-hidden">
