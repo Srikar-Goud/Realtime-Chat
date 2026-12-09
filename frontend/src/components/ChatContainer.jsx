@@ -20,14 +20,16 @@ const ChatContainer = () => {
   } = useChatStore();
   const { authUser } = useAuthStore();
   const messageEndRef = useRef(null);
+  const socket = useAuthStore(state=>state.socket);
 
   useEffect(() => {
-    getMessages(selectedUser._id);
-
     subscribeToMessages();
+    getMessages(selectedUser._id);
+    const refresh = () => getMessages(selectedUser._id);
+    socket?.on("connect",refresh);
 
-    return () => unsubscribeFromMessages();
-  }, [selectedUser._id, getMessages, subscribeToMessages, unsubscribeFromMessages]);
+    return () => {socket?.off("connect",refresh);unsubscribeFromMessages();};
+  }, [selectedUser._id, getMessages, subscribeToMessages, unsubscribeFromMessages, socket]);
 
   useEffect(() => {
     if (messageEndRef.current && messages) {
