@@ -74,3 +74,5 @@
 @media(prefers-reduced-motion:reduce){.nexus-slide-in,.nexus-slide-out{animation:none}}
 
 .chat-start .nexus-message-meta{grid-column:2}.chat-end .nexus-message-meta{grid-column:1}.nexus-reactions{grid-row:3}.nexus-message-meta.nexus-reaction-dock{grid-row:4}.nexus-receipt{grid-row:5}
+
+.glass-settings{padding-top:max(20px,env(safe-area-inset-top))}.glass-conversation .glass-nav{display:none}.chat-end .nexus-message-meta{grid-column:1}.chat-start .nexus-message-meta{grid-column:2}
