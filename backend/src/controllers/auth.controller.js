@@ -37,6 +37,7 @@ export const signup = async (req, res) => {
         fullName: newUser.fullName,
         email: newUser.email,
         profilePic: newUser.profilePic,
+        bio: newUser.bio,
       });
     } else {
       res.status(400).json({ message: "Invalid user data" });
@@ -68,6 +69,7 @@ export const login = async (req, res) => {
       fullName: user.fullName,
       email: user.email,
       profilePic: user.profilePic,
+      bio: user.bio,
     });
   } catch (error) {
     console.log("Error in login controller", error.message);
@@ -87,20 +89,18 @@ export const logout = (req, res) => {
 
 export const updateProfile = async (req, res) => {
   try {
-    const { profilePic } = req.body;
-    const userId = req.user._id;
-
-    if (!profilePic) {
-      return res.status(400).json({ message: "Profile pic is required" });
+    const { profilePic, bio } = req.body;
+    const updates = {};
+    if (bio !== undefined) {
+      if (typeof bio !== "string" || bio.length > 160) return res.status(400).json({message:"Bio must be at most 160 characters"});
+      updates.bio = bio.trim();
     }
-
-    const uploadResponse = await cloudinary.uploader.upload(profilePic);
-    const updatedUser = await User.findByIdAndUpdate(
-      userId,
-      { profilePic: uploadResponse.secure_url },
-      { new: true }
-    );
-
+    if (profilePic) {
+      const uploaded = await cloudinary.uploader.upload(profilePic);
+      updates.profilePic = uploaded.secure_url;
+    }
+    if (!Object.keys(updates).length) return res.status(400).json({message:"No profile changes"});
+    const updatedUser = await User.findByIdAndUpdate(req.user._id, updates, {new:true,runValidators:true}).select("-password");
     res.status(200).json(updatedUser);
   } catch (error) {
     console.log("error in update profile:", error);
