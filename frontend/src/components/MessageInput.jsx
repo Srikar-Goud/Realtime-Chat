@@ -1,6 +1,6 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useChatStore } from "../store/useChatStore";
-import { Image, Send, X } from "lucide-react";
+import { Image, Send, X, Camera } from "lucide-react";
 import toast from "react-hot-toast";
 
 const MessageInput = () => {
@@ -10,6 +10,31 @@ const MessageInput = () => {
   const [imagePreview, setImagePreview] = useState(null);
   const fileInputRef = useRef(null);
   const { sendMessage } = useChatStore();
+  const [cameraOpen,setCameraOpen] = useState(false);
+  const videoRef = useRef(null);
+  const streamRef = useRef(null);
+  const activeRef = useRef(true);
+  useEffect(()=>{activeRef.current=true;return ()=>{activeRef.current=false;streamRef.current?.getTracks().forEach(t=>t.stop());};},[]);
+  const closeCamera = () => {streamRef.current?.getTracks().forEach(t=>t.stop());streamRef.current=null;setCameraOpen(false);};
+  useEffect(()=>{if(cameraOpen && videoRef.current) videoRef.current.srcObject=streamRef.current;},[cameraOpen]);
+  const openCamera = async () => {
+    if(streamRef.current) return;
+    try {
+      if(!navigator.mediaDevices?.getUserMedia) throw new Error("Camera requires HTTPS and a supported browser");
+      const stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+      if(!activeRef.current || streamRef.current){stream.getTracks().forEach(t=>t.stop());return;}
+      streamRef.current=stream;setCameraOpen(true);
+    } catch(e){toast.error(e.message || "Camera permission denied");}
+  };
+  const capture = () => {
+    const video=videoRef.current;
+    if(!video?.videoWidth) return;
+    const canvas=document.createElement("canvas");
+    const scale=Math.min(1,1280/video.videoWidth);
+    canvas.width=Math.round(video.videoWidth*scale);canvas.height=Math.round(video.videoHeight*scale);
+    canvas.getContext("2d").drawImage(video,0,0,canvas.width,canvas.height);
+    setImagePreview(canvas.toDataURL("image/jpeg",0.85));closeCamera();
+  };
 
   const handleImageChange = (e) => {
     const file = e.target.files[0];
@@ -57,6 +82,7 @@ const MessageInput = () => {
 
   return (
     <div className="p-4 w-full liquid-composer">
+      {cameraOpen && <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Camera"><div className="bg-base-100 rounded-2xl p-3 w-full max-w-md"><video ref={videoRef} autoPlay playsInline muted className="w-full rounded-xl"/><div className="flex justify-between mt-3"><button type="button" className="btn" onClick={closeCamera}>Cancel</button><button type="button" className="btn btn-primary" onClick={capture}>Capture photo</button></div></div></div>}
       {imagePreview && (
         <div className="mb-3 flex items-center gap-2">
           <div className="relative">
@@ -79,7 +105,7 @@ const MessageInput = () => {
       )}
 
       <form onSubmit={handleSendMessage} className="flex items-center gap-2">
-        <div className="flex-1 flex gap-2">
+        <div className="flex-1 min-w-0 flex gap-1">
           <input
             type="text"
             className="w-full input input-bordered rounded-lg input-sm sm:input-md"
@@ -96,9 +122,11 @@ const MessageInput = () => {
             onChange={handleImageChange}
           />
 
+          <button type="button" className="btn btn-circle btn-ghost" aria-label="Open camera" disabled={isSending} onClick={openCamera}><Camera size={20}/></button>
           <button
             type="button"
-            className={`hidden sm:flex btn btn-circle
+            aria-label="Choose image"
+            className={`flex btn btn-circle
                      ${imagePreview ? "text-emerald-500" : "text-zinc-400"}`}
             onClick={() => fileInputRef.current?.click()}
             disabled={isSending}
