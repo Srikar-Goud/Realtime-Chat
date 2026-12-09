@@ -21,7 +21,7 @@ export const useChatStore = create((set, get) => ({
       const res = await axiosInstance.get("/messages/users");
       set({ users: res.data });
     } catch (error) {
-      toast.error(error.response.data.message);
+      toast.error(error.response?.data?.message || "Could not load chats");
     } finally {
       set({ isUsersLoading: false });
     }
@@ -55,6 +55,7 @@ export const useChatStore = create((set, get) => ({
       if (get().selectedUser?._id === selectedUser._id) {
         set((state) => ({ messages: state.messages.some((m) => m._id === res.data._id) ? state.messages : [...state.messages, mergeReceipt(res.data,state.receiptCache[res.data._id])], animatedMessageIds: [...state.animatedMessageIds, res.data._id].slice(-100) }));
       }
+      get().getUsers(true);
       return res.data;
     } catch (error) {
       toast.error(error.response?.data?.message || "Failed to send message");
