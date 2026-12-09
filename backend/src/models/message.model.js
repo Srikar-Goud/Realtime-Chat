@@ -12,6 +12,8 @@ const messageSchema = new mongoose.Schema(
       ref: "User",
       required: true,
     },
+    hiddenFor: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+    audio: { type: String },
     reactions: { type: Map, of: String, default: {} },
     deliveredAt: { type: Date, default: null },
     seenAt: { type: Date, default: null },
