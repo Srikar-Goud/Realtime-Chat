@@ -9,6 +9,7 @@ const BASE_URL = import.meta.env.MODE === "development" ? "http://localhost:5001
 export const useAuthStore = create((set, get) => ({
   authUser: null,
   isSigningUp: false,
+  isGoogleLoading:false,
   isLoggingIn: false,
   isUpdatingProfile: false,
   isCheckingAuth: true,
@@ -58,9 +59,15 @@ export const useAuthStore = create((set, get) => ({
     }
   },
 
+  googleSignIn: async (credential,link=false) => {
+    if(get().isGoogleLoading||get().isLoggingIn||get().isSigningUp)return;
+    set({isGoogleLoading:true});
+    try{const {data}=await axiosInstance.post(link?"/auth/google/link":"/auth/google",{credential});set({authUser:data});if(!link)get().connectSocket();toast.success(link?"Google account linked":"Signed in with Google");}catch(e){toast.error(e.response?.data?.message||"Google sign-in failed");}finally{set({isGoogleLoading:false});}
+  },
   logout: async () => {
     try {
       await axiosInstance.post("/auth/logout");
+      window.google?.accounts?.id?.disableAutoSelect();
       get().disconnectSocket();
       useChatStore.setState(state=>({users:[],usersOwner:null,usersLoaded:false,usersRequest:state.usersRequest+1,selectedUser:null,messages:[],receiptCache:{},animatedMessageIds:[],requestVersion:state.requestVersion+1,isUsersLoading:false,isMessagesLoading:false}));
       set({ authUser: null });
