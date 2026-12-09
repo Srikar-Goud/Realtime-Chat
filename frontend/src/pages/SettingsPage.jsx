@@ -26,7 +26,7 @@ const SettingsPage = () => {
   if (!section) return <main className="glass-settings bg-base-200">
     <Link to="/" className="btn btn-ghost btn-sm"><ChevronLeft size={18}/> Chats</Link>
     <h1 className="text-3xl font-bold my-4">Settings</h1>
-    {authUser && <Link to="/profile" className="glass-setting-row glass-setting-group mb-5"><img src={authUser.profilePic || "/avatar.png"} className="size-14 rounded-full object-cover" alt=""/><div className="flex-1 min-w-0"><strong>{authUser.fullName}</strong><p className="text-sm opacity-60 truncate">{authUser.email}</p></div><ChevronRight size={18}/></Link>}
+    {authUser && <Link to="/profile" className="glass-setting-row glass-setting-group mb-5"><img src={authUser.profilePic || "/default-avatar.svg"} className="size-14 rounded-full object-cover" alt=""/><div className="flex-1 min-w-0"><strong>{authUser.fullName}</strong><p className="text-sm opacity-60 truncate">{authUser.email}</p></div><ChevronRight size={18}/></Link>}
     <div className="glass-setting-group">{sections.map(([name,Icon])=><button key={name} className="glass-setting-row" onClick={()=>setSection(name)}><span className="p-2 rounded-xl bg-primary/10 text-primary"><Icon size={20}/></span><span className="flex-1">{name}</span><ChevronRight size={16}/></button>)}</div>
   </main>;
   if (section !== "Theme") return <main className="glass-settings bg-base-200">
