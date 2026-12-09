@@ -3,8 +3,12 @@ import toast from "react-hot-toast";
 import { axiosInstance } from "../lib/axios";
 import { useAuthStore } from "./useAuthStore";
 
+const mergeReceipt = (message, receipt) => receipt ? {...message, deliveredAt:message.deliveredAt || receipt.deliveredAt, seenAt:message.seenAt || receipt.seenAt} : message;
+
 export const useChatStore = create((set, get) => ({
   messages: [],
+  receiptCache: {},
+  requestVersion: 0,
   animatedMessageIds: [],
   users: [],
   selectedUser: null,
@@ -24,14 +28,23 @@ export const useChatStore = create((set, get) => ({
   },
 
   getMessages: async (userId) => {
-    set({ isMessagesLoading: true });
+    const version = get().requestVersion + 1;
+    set({ isMessagesLoading: true, requestVersion: version });
     try {
       const res = await axiosInstance.get(`/messages/${userId}`);
-      if (get().selectedUser?._id === userId) set({ messages: res.data, animatedMessageIds: [] });
+      if (get().selectedUser?._id === userId && get().requestVersion === version) {
+        set(state => {
+          const merged = new Map(res.data.map(m => [m._id,m]));
+          for (const m of state.messages) if (!merged.has(m._id)) merged.set(m._id,m);
+          return {messages:[...merged.values()].map(m=>mergeReceipt(m,state.receiptCache[m._id])).sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt))};
+        });
+        const ids = res.data.filter(m=>m.senderId===userId && !m.deliveredAt).map(m=>m._id);
+        if(ids.length) get().acknowledge(ids,false);
+      }
     } catch (error) {
       toast.error(error.response.data.message);
     } finally {
-      set({ isMessagesLoading: false });
+      if (get().requestVersion === version) set({ isMessagesLoading: false });
     }
   },
   sendMessage: async (messageData) => {
@@ -40,7 +53,7 @@ export const useChatStore = create((set, get) => ({
     try {
       const res = await axiosInstance.post(`/messages/send/${selectedUser._id}`, messageData);
       if (get().selectedUser?._id === selectedUser._id) {
-        set((state) => ({ messages: state.messages.some((m) => m._id === res.data._id) ? state.messages : [...state.messages, res.data], animatedMessageIds: [...state.animatedMessageIds, res.data._id].slice(-100) }));
+        set((state) => ({ messages: state.messages.some((m) => m._id === res.data._id) ? state.messages : [...state.messages, mergeReceipt(res.data,state.receiptCache[res.data._id])], animatedMessageIds: [...state.animatedMessageIds, res.data._id].slice(-100) }));
       }
       return res.data;
     } catch (error) {
@@ -54,7 +67,7 @@ export const useChatStore = create((set, get) => ({
       try {
         const res = await axiosInstance.post("/messages/receipts", {ids:ids.slice(i,i+100), seen});
         const receipts = new Map(res.data.map(r => [r._id,r]));
-        set(state => ({messages:state.messages.map(m => receipts.has(m._id) ? {...m,...receipts.get(m._id)} : m)}));
+        set(state => ({messages:state.messages.map(m => receipts.has(m._id) ? mergeReceipt(m,receipts.get(m._id)) : m)}));
       } catch (error) { console.error("Receipt failed", error); }
     }
   },
@@ -66,7 +79,7 @@ export const useChatStore = create((set, get) => ({
 
     if (!socket) return;
     socket.on("messageReceipt", receipt => {
-      set(state => ({messages:state.messages.map(m => m._id === receipt._id ? {...m,...receipt} : m)}));
+      set(state => ({receiptCache:{...state.receiptCache,[receipt._id]:mergeReceipt(state.receiptCache[receipt._id] || {},receipt)},messages:state.messages.map(m => m._id === receipt._id ? mergeReceipt(m,receipt) : m)}));
     });
     const listener = (newMessage) => {
       const isMessageSentFromSelectedUser = newMessage.senderId === selectedUser._id;
@@ -88,5 +101,5 @@ export const useChatStore = create((set, get) => ({
     if (get().messageListener) socket?.off("newMessage", get().messageListener);
   },
 
-  setSelectedUser: (selectedUser) => set({ selectedUser }),
+  setSelectedUser: (selectedUser) => set(state=>state.selectedUser?._id===selectedUser?._id ? {selectedUser} : {selectedUser,messages:[],animatedMessageIds:[],receiptCache:{},requestVersion:state.requestVersion+1,isMessagesLoading:!!selectedUser}),
 }));
