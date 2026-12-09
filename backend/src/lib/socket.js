@@ -3,6 +3,7 @@ import http from "http";
 import express from "express";
 import jwt from "jsonwebtoken";
 import {isAllowedOrigin} from "./origins.js";
+import {registerCalls} from "./calls.js";
 import User from "../models/user.model.js";
 
 const app = express();
@@ -39,6 +40,7 @@ io.on("connection", (socket) => {
   const userId = socket.data.userId;
   if (userId) userSocketMap.set(userId, socket.id);
 
+  registerCalls(io,socket,getReceiverSocketId);
   // io.emit() is used to send events to all the connected clients
   io.emit("getOnlineUsers", Array.from(userSocketMap.keys()));
 
