@@ -38,6 +38,7 @@ export const signup = async (req, res) => {
         email: newUser.email,
         profilePic: newUser.profilePic,
         bio: newUser.bio,
+        role: newUser.role,
       });
     } else {
       res.status(400).json({ message: "Invalid user data" });
@@ -70,6 +71,7 @@ export const login = async (req, res) => {
       email: user.email,
       profilePic: user.profilePic,
       bio: user.bio,
+      role: user.role,
     });
   } catch (error) {
     console.log("Error in login controller", error.message);
