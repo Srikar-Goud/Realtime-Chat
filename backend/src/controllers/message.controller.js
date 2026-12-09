@@ -8,9 +8,11 @@ import { io } from "../lib/socket.js";
 export const getUsersForSidebar = async (req, res) => {
   try {
     const loggedInUserId = req.user._id;
-    const filteredUsers = await User.find({ _id: { $ne: loggedInUserId } }).select("-password");
+    const filteredUsers = await User.find({ _id: { $ne: loggedInUserId } }).select("fullName profilePic bio lastSeen").lean();
+    const unread = await Message.aggregate([{$match:{receiverId:loggedInUserId,seenAt:null}},{$group:{_id:"$senderId",count:{$sum:1}}}]);
+    const counts = new Map(unread.map(r=>[String(r._id),r.count]));
 
-    res.status(200).json(filteredUsers);
+    res.status(200).json(filteredUsers.map(u=>({...u,unreadCount:counts.get(String(u._id)) || 0})));
   } catch (error) {
     console.error("Error in getUsersForSidebar: ", error.message);
     res.status(500).json({ error: "Internal server error" });
@@ -87,4 +89,22 @@ export const acknowledgeMessages = async (req, res) => {
     console.error("Receipt error", error.message);
     res.status(500).json({message:"Could not acknowledge messages"});
   }
+};
+
+export const reactToMessage = async (req,res) => {
+  try {
+    const {id}=req.params;
+    const {emoji}=req.body;
+    if (!/^[a-f0-9]{24}$/i.test(id) || !["👍","❤️","😂","😮","😢","🙏","🔥",""].includes(emoji)) return res.status(400).json({message:"Invalid reaction"});
+    const userId=String(req.user._id);
+    const field="reactions."+userId;
+    const message=await Message.findOneAndUpdate({_id:id,$or:[{senderId:userId},{receiverId:userId}]},emoji?{$set:{[field]:emoji}}:{$unset:{[field]:1}},{new:true});
+    if(!message) return res.status(404).json({message:"Message not found"});
+    const payload={_id:message._id,reactions:message.toJSON({flattenMaps:true}).reactions};
+    for(const participant of [message.senderId,message.receiverId]){
+      const socketId=getReceiverSocketId(String(participant));
+      if(socketId) io.to(socketId).emit("messageReaction",payload);
+    }
+    res.json(payload);
+  } catch(error){console.error(error);res.status(500).json({message:"Reaction failed"});}
 };
