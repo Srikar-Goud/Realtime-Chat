@@ -11,9 +11,16 @@ export const getUsersForSidebar = async (req, res) => {
     const loggedInUserId = req.user._id;
     const filteredUsers = await User.find({ _id: { $ne: loggedInUserId } }).select("fullName profilePic bio lastSeen").lean();
     const unread = await Message.aggregate([{$match:{receiverId:loggedInUserId,seenAt:null,hiddenFor:{$ne:loggedInUserId}}},{$group:{_id:"$senderId",count:{$sum:1}}}]);
+    const recent = await Message.aggregate([
+      {$match:{hiddenFor:{$ne:loggedInUserId},$or:[{senderId:loggedInUserId},{receiverId:loggedInUserId}]}},
+      {$sort:{createdAt:-1,_id:-1}},
+      {$group:{_id:{$cond:[{$eq:["$senderId",loggedInUserId]},"$receiverId","$senderId"]},lastMessageAt:{$first:"$createdAt"},lastMessage:{$first:{text:"$text",image:"$image",audio:"$audio"}}}}
+    ]);
+    const latest=new Map(recent.map(r=>[String(r._id),r]));
+    const contains=(field,id)=>(req.user[field]||[]).some(v=>String(v)===String(id));
     const counts = new Map(unread.map(r=>[String(r._id),r.count]));
 
-    res.status(200).json(filteredUsers.map(u=>({...u,blocked:(req.user.blockedUsers || []).some(id=>String(id)===String(u._id)),unreadCount:counts.get(String(u._id)) || 0})));
+    res.status(200).json(filteredUsers.map(u=>({...u,pinned:contains("pinnedChats",u._id),muted:contains("mutedChats",u._id),deleted:contains("deletedChats",u._id)&&!latest.has(String(u._id)),lastMessageAt:latest.get(String(u._id))?.lastMessageAt||null,lastMessage:latest.get(String(u._id))?.lastMessage?{text:latest.get(String(u._id)).lastMessage.text||"",hasImage:!!latest.get(String(u._id)).lastMessage.image,hasAudio:!!latest.get(String(u._id)).lastMessage.audio}:null,blocked:(req.user.blockedUsers || []).some(id=>String(id)===String(u._id)),unreadCount:counts.get(String(u._id)) || 0})));
   } catch (error) {
     console.error("Error in getUsersForSidebar: ", error.message);
     res.status(500).json({ error: "Internal server error" });
@@ -72,6 +79,7 @@ export const sendMessage = async (req, res) => {
     });
 
     await newMessage.save();
+    await Promise.all([User.updateOne({_id:senderId},{$pull:{deletedChats:receiverId}}),User.updateOne({_id:receiverId},{$pull:{deletedChats:senderId}})]).catch(e=>console.error("Chat visibility update failed",e.message));
 
     const receiverSocketId = getReceiverSocketId(receiverId);
     if (receiverSocketId) {
@@ -81,7 +89,7 @@ export const sendMessage = async (req, res) => {
     res.status(201).json(newMessage);
   } catch (error) {
     console.log("Error in sendMessage controller: ", error.message);
-    res.status(500).json({ error: "Internal server error" });
+    res.status(500).json({ message: req.body.audio ? "Voice message upload or save failed. Please retry." : "Could not send message" });
   }
 };
 export const acknowledgeMessages = async (req, res) => {
@@ -148,4 +156,21 @@ export const reportContact = async(req,res)=>{
     await User.db.collection("contactreports").insertOne({reporterId:req.user._id,reportedId:new mongoose.Types.ObjectId(peer),reason:reason.trim(),createdAt:new Date()});
     res.status(201).json({ok:true});
   }catch(e){res.status(500).json({message:"Could not submit report"});}
+};
+
+export const updateChatPreference=async(req,res)=>{
+ try{
+  const peer=req.params.id,me=req.user._id,{action,value}=req.body;
+  if(!mongoose.isValidObjectId(peer)||String(me)===peer||!["pin","mute","delete","restore"].includes(action)||!await User.exists({_id:peer}))return res.status(400).json({message:"Invalid contact or action"});
+  if(action==="delete"){
+   await Message.updateMany({$or:[{senderId:me,receiverId:peer},{senderId:peer,receiverId:me}]},{$addToSet:{hiddenFor:me}});
+   await User.updateOne({_id:me},{$addToSet:{deletedChats:peer},$pull:{pinnedChats:peer}});
+  }else if(action==="restore"){await User.updateOne({_id:me},{$pull:{deletedChats:peer}});}
+  else{
+   if(typeof value!=="boolean")return res.status(400).json({message:"Invalid preference"});
+   const field=action==="pin"?"pinnedChats":"mutedChats";
+   await User.updateOne({_id:me},value?{$addToSet:{[field]:peer}}:{$pull:{[field]:peer}});
+  }
+  res.json({ok:true});
+ }catch(e){console.error("Chat preference",e.message);res.status(500).json({message:"Could not update chat"});}
 };
