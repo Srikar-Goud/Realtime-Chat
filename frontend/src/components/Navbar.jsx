@@ -1,50 +1,14 @@
-import { Link } from "react-router-dom";
+import { Link,useLocation } from "react-router-dom";
 import { useAuthStore } from "../store/useAuthStore";
-import { Settings, User } from "lucide-react";
-
-const Navbar = () => {
-  const { authUser } = useAuthStore();
-
-  return (
-    <header
-      className="bg-base-100 border-b border-base-300 fixed w-full top-0 z-40 
-    backdrop-blur-lg bg-base-100/80"
-    >
-      <div className="container mx-auto px-4 h-16">
-        <div className="flex items-center justify-between h-full">
-          <div className="flex items-center gap-8">
-            <Link to="/" className="flex items-center gap-2.5 hover:opacity-80 transition-all">
-              <img src="/nexus-logo.svg" alt="" className="size-10 object-contain"/>
-              <h1 className="text-lg font-bold">NexusChat</h1>
-            </Link>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Link
-              to={"/settings"}
-              className={`
-              btn btn-sm gap-2 transition-colors
-              
-              `}
-            >
-              <Settings className="w-4 h-4" />
-              <span className="hidden sm:inline">Settings</span>
-            </Link>
-
-            {authUser && (
-              <>
-                <Link to={"/profile"} className={`btn btn-sm gap-2`}>
-                  <User className="size-5" />
-                  <span className="hidden sm:inline">Profile</span>
-                </Link>
-
-
-              </>
-            )}
-          </div>
-        </div>
-      </div>
-    </header>
-  );
-};
-export default Navbar;
+import { useChatStore } from "../store/useChatStore";
+import { Search,MoreVertical } from "lucide-react";
+export default function Navbar(){
+ const {authUser}=useAuthStore();
+ const selected=useChatStore(s=>s.selectedUser);
+ const route=useLocation();
+ if(authUser && (route.pathname!=="/" || selected)) return null;
+ return <header className="bg-base-100/80 backdrop-blur-lg fixed top-0 w-full z-40 border-b border-base-300"><div className="h-16 px-4 flex items-center justify-between max-w-6xl mx-auto">
+ <Link to="/" className="flex items-center gap-2"><img src="/nexus-logo.svg" alt="" className="size-10"/><strong className="text-lg">NexusChat</strong></Link>
+ {authUser && <div className="flex items-center gap-2"><button className="btn btn-ghost btn-circle" aria-label="Search chats" onClick={()=>window.dispatchEvent(new Event("nexus-search"))}><Search size={21}/></button><details className="dropdown dropdown-end"><summary className="btn btn-ghost btn-circle" aria-label="More options"><MoreVertical size={23}/></summary><ul className="dropdown-content menu bg-base-100 rounded-2xl shadow-xl border border-base-300 w-44 mt-2 z-50"><li><Link to="/profile">Profile</Link></li><li><Link to="/settings">Settings</Link></li><li><Link to="/settings?section=Theme">Theme</Link></li></ul></details></div>}
+ </div></header>;
+}
