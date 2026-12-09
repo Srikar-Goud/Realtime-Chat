@@ -5,6 +5,7 @@ import { useAuthStore } from "./useAuthStore";
 
 export const useChatStore = create((set, get) => ({
   messages: [],
+  animatedMessageIds: [],
   users: [],
   selectedUser: null,
   isUsersLoading: false,
@@ -26,7 +27,7 @@ export const useChatStore = create((set, get) => ({
     set({ isMessagesLoading: true });
     try {
       const res = await axiosInstance.get(`/messages/${userId}`);
-      set({ messages: res.data });
+      if (get().selectedUser?._id === userId) set({ messages: res.data, animatedMessageIds: [] });
     } catch (error) {
       toast.error(error.response.data.message);
     } finally {
@@ -34,12 +35,17 @@ export const useChatStore = create((set, get) => ({
     }
   },
   sendMessage: async (messageData) => {
-    const { selectedUser, messages } = get();
+    const { selectedUser } = get();
+    if (!selectedUser) throw new Error("No conversation selected");
     try {
       const res = await axiosInstance.post(`/messages/send/${selectedUser._id}`, messageData);
-      set({ messages: [...messages, res.data] });
+      if (get().selectedUser?._id === selectedUser._id) {
+        set((state) => ({ messages: state.messages.some((m) => m._id === res.data._id) ? state.messages : [...state.messages, res.data], animatedMessageIds: [...state.animatedMessageIds, res.data._id].slice(-100) }));
+      }
+      return res.data;
     } catch (error) {
-      toast.error(error.response.data.message);
+      toast.error(error.response?.data?.message || "Failed to send message");
+      throw error;
     }
   },
 
@@ -51,11 +57,12 @@ export const useChatStore = create((set, get) => ({
 
     socket.on("newMessage", (newMessage) => {
       const isMessageSentFromSelectedUser = newMessage.senderId === selectedUser._id;
-      if (!isMessageSentFromSelectedUser) return;
+      if (!isMessageSentFromSelectedUser || get().selectedUser?._id !== selectedUser._id) return;
 
-      set({
-        messages: [...get().messages, newMessage],
-      });
+      set((state) => state.messages.some((m) => m._id === newMessage._id) ? state : ({
+        messages: [...state.messages, newMessage],
+        animatedMessageIds: [...state.animatedMessageIds, newMessage._id].slice(-100),
+      }));
     });
   },
 

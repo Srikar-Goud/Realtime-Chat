@@ -5,12 +5,15 @@ import toast from "react-hot-toast";
 
 const MessageInput = () => {
   const [text, setText] = useState("");
+  const [isSending, setIsSending] = useState(false);
+  const sendingRef = useRef(false);
   const [imagePreview, setImagePreview] = useState(null);
   const fileInputRef = useRef(null);
   const { sendMessage } = useChatStore();
 
   const handleImageChange = (e) => {
     const file = e.target.files[0];
+    if (!file) return;
     if (!file.type.startsWith("image/")) {
       toast.error("Please select an image file");
       return;
@@ -30,7 +33,9 @@ const MessageInput = () => {
 
   const handleSendMessage = async (e) => {
     e.preventDefault();
-    if (!text.trim() && !imagePreview) return;
+    if (sendingRef.current || (!text.trim() && !imagePreview)) return;
+    sendingRef.current = true;
+    setIsSending(true);
 
     try {
       await sendMessage({
@@ -44,11 +49,14 @@ const MessageInput = () => {
       if (fileInputRef.current) fileInputRef.current.value = "";
     } catch (error) {
       console.error("Failed to send message:", error);
+    } finally {
+      sendingRef.current = false;
+      setIsSending(false);
     }
   };
 
   return (
-    <div className="p-4 w-full">
+    <div className="p-4 w-full liquid-composer">
       {imagePreview && (
         <div className="mb-3 flex items-center gap-2">
           <div className="relative">
@@ -59,6 +67,7 @@ const MessageInput = () => {
             />
             <button
               onClick={removeImage}
+              disabled={isSending}
               className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-base-300
               flex items-center justify-center"
               type="button"
@@ -76,6 +85,7 @@ const MessageInput = () => {
             className="w-full input input-bordered rounded-lg input-sm sm:input-md"
             placeholder="Type a message..."
             value={text}
+            disabled={isSending}
             onChange={(e) => setText(e.target.value)}
           />
           <input
@@ -91,14 +101,18 @@ const MessageInput = () => {
             className={`hidden sm:flex btn btn-circle
                      ${imagePreview ? "text-emerald-500" : "text-zinc-400"}`}
             onClick={() => fileInputRef.current?.click()}
+            disabled={isSending}
           >
             <Image size={20} />
           </button>
         </div>
         <button
           type="submit"
-          className="btn btn-sm btn-circle"
-          disabled={!text.trim() && !imagePreview}
+          className="btn btn-sm btn-circle btn-primary liquid-send"
+          data-sending={isSending}
+          aria-label={isSending ? "Sending message" : "Send message"}
+          aria-busy={isSending}
+          disabled={isSending || (!text.trim() && !imagePreview)}
         >
           <Send size={22} />
         </button>
