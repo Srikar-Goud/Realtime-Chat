@@ -15,6 +15,9 @@ const userSchema = new mongoose.Schema(
             type: String,
             required: true,
         },
+        pinnedChats: [{type:mongoose.Schema.Types.ObjectId,ref:"User"}],
+        mutedChats: [{type:mongoose.Schema.Types.ObjectId,ref:"User"}],
+        deletedChats: [{type:mongoose.Schema.Types.ObjectId,ref:"User"}],
         blockedUsers: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
         bio: { type: String, default: '', maxlength: 160 },
         profilePic: {
