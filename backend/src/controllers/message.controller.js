@@ -1,3 +1,4 @@
+import {timed} from "../lib/timing.js";
 import mongoose from "mongoose";
 import User from "../models/user.model.js";
 import Message from "../models/message.model.js";
@@ -10,6 +11,17 @@ export const getUsersForSidebar = async (req, res) => {
   try {
     const loggedInUserId = req.user._id;
     
+    if(req.query.active==="1"){
+      const rows=await timed(res,"chat_aggregate",()=>Message.aggregate([
+        {$match:{hiddenFor:{$ne:loggedInUserId},$or:[{senderId:loggedInUserId},{receiverId:loggedInUserId}]}},
+        {$sort:{createdAt:-1,_id:-1}},
+        {$group:{_id:{$cond:[{$eq:["$senderId",loggedInUserId]},"$receiverId","$senderId"]},lastMessageAt:{$first:"$createdAt"},lastMessage:{$first:{text:"$text",image:"$image",audio:"$audio"}},unreadCount:{$sum:{$cond:[{$and:[{$eq:["$receiverId",loggedInUserId]},{$eq:[{$ifNull:["$seenAt",null]},null]}]},1,0]}}}},
+        {$lookup:{from:User.collection.name,localField:"_id",foreignField:"_id",pipeline:[{$project:{fullName:1,profilePic:1,bio:1,lastSeen:1}}],as:"peer"}},
+        {$unwind:"$peer"}
+      ]));
+      const sets=Object.fromEntries(["pinnedChats","mutedChats","blockedUsers"].map(field=>[field,new Set((req.user[field]||[]).map(String))]));
+      return res.json(rows.map(r=>({...r.peer,pinned:sets.pinnedChats.has(String(r._id)),muted:sets.mutedChats.has(String(r._id)),deleted:false,blocked:sets.blockedUsers.has(String(r._id)),lastMessageAt:r.lastMessageAt,lastMessage:{text:r.lastMessage.text||"",hasImage:!!r.lastMessage.image,hasAudio:!!r.lastMessage.audio},unreadCount:r.unreadCount})));
+    }
     const unreadQuery = Message.aggregate([{$match:{receiverId:loggedInUserId,seenAt:null,hiddenFor:{$ne:loggedInUserId}}},{$group:{_id:"$senderId",count:{$sum:1}}}]);
     const recentQuery = Message.aggregate([
       {$match:{hiddenFor:{$ne:loggedInUserId},$or:[{senderId:loggedInUserId},{receiverId:loggedInUserId}]}},
