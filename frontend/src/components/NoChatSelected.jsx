@@ -1,29 +1,12 @@
-
-
-const NoChatSelected = () => {
-  return (
-    <div className="w-full flex flex-1 flex-col items-center justify-center p-16 bg-base-100/50">
-      <div className="max-w-md text-center space-y-6">
-        {/* Icon Display */}
-        <div className="flex justify-center gap-4 mb-4">
-          <div className="relative">
-            <div
-              className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center
-             justify-center animate-bounce"
-            >
-              <img src="/talkly-logo.svg" alt="Talkly" className="size-12 object-contain"/>
-            </div>
-          </div>
-        </div>
-
-        {/* Welcome Text */}
-        <h2 className="text-2xl font-bold">Welcome to Talkly!</h2>
-        <p className="text-base-content/60">
-          Select a conversation from the sidebar to start chatting
-        </p>
-      </div>
-    </div>
-  );
-};
-
-export default NoChatSelected;
+import {MessageSquare} from "lucide-react";
+import ConversationArt from "./ConversationArt";
+export default function NoChatSelected(){
+ return <div className="talkly-welcome w-full flex flex-1 flex-col items-center justify-center text-center">
+  <div className="talkly-welcome-copy">
+   <ConversationArt compact/>
+   <h2 className="text-2xl font-bold">Welcome to Talkly!</h2>
+   <p className="text-base-content/70 mt-3">Select a conversation from the sidebar to start chatting.</p>
+   <button type="button" className="btn btn-outline btn-primary rounded-full mt-6" onClick={()=>window.dispatchEvent(new Event("talkly-new-chat"))}><MessageSquare size={17}/>Start a new chat</button>
+  </div>
+ </div>;
+}

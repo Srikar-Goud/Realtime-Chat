@@ -1,9 +1,11 @@
 export const THEMES = [
+  "emerald",
+  "ocean",
+  "midnight",
   "light",
   "dark",
   "cupcake",
   "bumblebee",
-  "emerald",
   "corporate",
   "synthwave",
   "retro",

@@ -25,3 +25,7 @@ dist-ssr
 
 .env
 /tests/load/accounts.json
+
+# Local benchmark outputs
+/latency-*.json
+/backend/db-ping.js

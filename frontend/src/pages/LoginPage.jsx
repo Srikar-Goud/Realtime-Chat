@@ -1,8 +1,6 @@
 import { useState } from "react";
 import { useAuthStore } from "../store/useAuthStore";
 import GoogleSignIn from "../components/GoogleSignIn";
-import AuthBackdrop from "../components/AuthBackdrop";
-import AuthImagePattern from "../components/AuthImagePattern";
 import { Link } from "react-router-dom";
 import { Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
 
@@ -20,11 +18,7 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="talkly-auth-layout grid lg:grid-cols-2">
-      <AuthBackdrop/>
-      {/* Left Side - Form */}
-      <div className="talkly-auth-form flex flex-col justify-center items-center p-6 sm:p-12">
-        <div className="talkly-auth-card w-full max-w-md space-y-6">
+    <div className="talkly-auth-card talkly-liquid-card w-full max-w-md space-y-6">
           {/* Logo */}
           <div className="text-center mb-8">
             <div className="flex flex-col items-center gap-2 group">
@@ -110,14 +104,6 @@ const LoginPage = () => {
               </Link>
             </p>
           </div>
-        </div>
-      </div>
-
-      {/* Right Side - Image/Pattern */}
-      <AuthImagePattern
-        title={"Good conversations start here."}
-        subtitle={"Sign in to continue your conversations and catch up with your messages."}
-      />
     </div>
   );
 };
