@@ -75,9 +75,22 @@ export const sendMessage = async (req, res) => {
     if ((req.user.blockedUsers||[]).some(id=>String(id)===receiverId) || (recipient.blockedUsers||[]).some(id=>String(id)===String(senderId))) return res.status(403).json({message:"Messaging is unavailable for this contact"});
     if (!(typeof text==="string" && text.trim()) && !image && !audio) return res.status(400).json({message:"Empty message"});
     let audioUrl;
-    if(audio){
-      if(typeof audio!=="string" || !/^data:audio\/(webm|mp4|ogg|wav|mpeg|x-m4a)(;[^,]*)?,/i.test(audio) || audio.length>7500000) return res.status(400).json({message:"Invalid or oversized audio"});
-      audioUrl=(await cloudinary.uploader.upload(audio,{resource_type:"video"})).secure_url;
+    if (audio) {
+      if (typeof audio !== "string" || audio.length > 7500000) return res.status(400).json({message:"Invalid or oversized audio"});
+      const match = audio.match(/^data:audio\/(webm|mp4|ogg|wav|mpeg|x-m4a)(?:;[^;,]+)*;base64,([A-Za-z0-9+/]+={0,2})$/i);
+      if (!match) return res.status(400).json({message:"Unsupported audio format"});
+      const audioBuffer = Buffer.from(match[2], "base64");
+      if (!audioBuffer.length || audioBuffer.length > 5500000) return res.status(400).json({message:"Invalid or oversized recording"});
+      const uploaded = await new Promise((resolve,reject)=>{
+        const stream = cloudinary.uploader.upload_stream({resource_type:"video",folder:"talkly/voice-messages",format:"mp3"},(error,result)=>{
+          if(error) return reject(error);
+          if(!result?.secure_url) return reject(new Error("Audio upload returned no URL"));
+          resolve(result);
+        });
+        stream.on("error",reject);
+        stream.end(audioBuffer);
+      });
+      audioUrl = uploaded.secure_url;
     }
     let imageUrl;
     if (image) {
@@ -104,7 +117,7 @@ export const sendMessage = async (req, res) => {
 
     res.status(201).json(newMessage);
   } catch (error) {
-    console.log("Error in sendMessage controller: ", error.message);
+    console.error("Error in sendMessage controller:", {name:error.name,code:error.code,httpCode:error.http_code, audioProvided:Boolean(req.body?.audio)});
     res.status(500).json({ message: req.body.audio ? "Voice message upload or save failed. Please retry." : "Could not send message" });
   }
 };
