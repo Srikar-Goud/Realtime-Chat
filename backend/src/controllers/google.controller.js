@@ -1,6 +1,6 @@
 import jwt from "jsonwebtoken";
 import {randomBytes} from "node:crypto";
-import bcrypt from "bcryptjs";
+import bcrypt from "bcrypt";
 import User from "../models/user.model.js";
 import {generateToken} from "../lib/utils.js";
 const audience=()=>process.env.GOOGLE_CLIENT_ID||"967913739472-a483spk6is3djqnh3qvtmraibnho725e.apps.googleusercontent.com";
