@@ -7,13 +7,13 @@ async function getAuthenticatedUser(userId) {
   const key = String(userId);
   let lookup = pendingLookups.get(key);
   if (!lookup) {
-    lookup = User.findById(userId).select("-password").lean().exec()
+    lookup = User.findById(userId).select("-password").exec()
       .finally(()=>pendingLookups.delete(key));
     pendingLookups.set(key,lookup);
   }
   const user = await lookup;
   // Independent documents: callers may mutate and save req.user.
-  return user ? User.hydrate(user, {password:0}) : null;
+  return user ? User.hydrate(user.toObject(), {password:0}) : null;
 }
 
 export const protectRoute = async (req,res,next)=>{
