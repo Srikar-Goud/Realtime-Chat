@@ -4,8 +4,6 @@ import { Eye, EyeOff, Loader2, Lock, Mail, User } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import GoogleSignIn from "../components/GoogleSignIn";
-import AuthBackdrop from "../components/AuthBackdrop";
-import AuthImagePattern from "../components/AuthImagePattern";
 import toast from "react-hot-toast";
 
 const SignUpPage = () => {
@@ -37,11 +35,7 @@ const SignUpPage = () => {
   };
 
   return (
-    <div className="talkly-auth-layout grid lg:grid-cols-2">
-      <AuthBackdrop/>
-      {/* left side */}
-      <div className="talkly-auth-form flex flex-col justify-center items-center p-6 sm:p-12">
-        <div className="talkly-auth-card w-full max-w-md space-y-6">
+    <div className="talkly-auth-card talkly-liquid-card w-full max-w-md space-y-6">
           {/* LOGO */}
           <div className="text-center mb-8">
             <div className="flex flex-col items-center gap-2 group">
@@ -144,15 +138,6 @@ const SignUpPage = () => {
               </Link>
             </p>
           </div>
-        </div>
-      </div>
-
-      {/* right side */}
-
-      <AuthImagePattern
-        title="Make room for more moments."
-        subtitle="Connect with friends, share moments, and stay in touch with your loved ones."
-      />
     </div>
   );
 };
