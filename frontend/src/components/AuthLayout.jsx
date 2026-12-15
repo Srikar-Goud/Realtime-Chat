@@ -1,5 +1,6 @@
 import {useLayoutEffect,useRef,useState} from "react";
 import {Outlet,useLocation} from "react-router-dom";
+import AppearanceToggle from "./AppearanceToggle";
 import ConversationArt from "./ConversationArt";
 export default function AuthLayout(){
  const {pathname}=useLocation(),signup=pathname==="/signup";
@@ -8,7 +9,8 @@ export default function AuthLayout(){
  useLayoutEffect(()=>{
   if(previous.current!==pathname){previous.current=pathname;setSweep({path:pathname});}
  },[pathname]);
- return <main className="talkly-liquid-auth">
+ return <main className="talkly-liquid-auth talkly-full-auth">
+  <div className="talkly-auth-brand"><img src="/talkly-logo.svg" alt=""/><strong>Talkly</strong></div><AppearanceToggle lamp/>
   <div className={"talkly-liquid-shell "+(signup?"is-signup":"")}>
    <aside className="talkly-liquid-art" aria-hidden="true">
     <div className="talkly-liquid-copy"><div className="talkly-liquid-kicker">YOUR PEOPLE. YOUR SPACE.</div><h2>Every connection starts with a <em>hello.</em></h2><p>A little closer, wherever you are.</p><ConversationArt/></div>
