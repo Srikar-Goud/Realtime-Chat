@@ -3,7 +3,7 @@ import { THEMES } from "../constants";
 import { useThemeStore } from "../store/useThemeStore";
 import { Send, ChevronRight, ChevronLeft, Shield, User, Bell, Database, Users, RefreshCw, HelpCircle, Palette, LogOut, ArrowLeftRight } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams, useNavigate, useLocation } from "react-router-dom";
 import { useAuthStore } from "../store/useAuthStore";
 import { axiosInstance } from "../lib/axios";
 import toast from "react-hot-toast";
@@ -18,7 +18,11 @@ const SettingsPage = () => {
   const { theme, setTheme, reduceMotion, setReduceMotion } = useThemeStore();
 
   const [params]=useSearchParams();
-  const [section,setSection] = useState(params.get("section")==="Theme"?"Theme":"");
+  const section=sections.some(([name])=>name===params.get("section"))?params.get("section"):"";
+  
+  const navigate=useNavigate(),route=useLocation();
+  const backToSettings=()=>route.state?.fromSettings?navigate(-1):navigate("/settings",{replace:true});
+  const openSection=name=>navigate("/settings?"+new URLSearchParams({section:name}),{state:{fromSettings:true}});
   const [blocked,setBlocked]=useState([]);
   useEffect(()=>{if(section==="Blocked Contacts")axiosInstance.get("/messages/users").then(r=>setBlocked(r.data.filter(u=>u.blocked))).catch(()=>toast.error("Could not load blocked contacts"));},[section]);
   const {authUser,logout} = useAuthStore();
@@ -31,15 +35,15 @@ const SettingsPage = () => {
     } catch (e) { if (e.name !== "AbortError") toast.error("Could not share link"); }
   };
   if (!section) return <main key={section || "root"} className="glass-settings bg-base-200 talkly-settings-enter">
-    <Link to="/" className="btn btn-ghost btn-sm"><ChevronLeft size={18}/> Chats</Link>
+    <Link to="/" replace className="btn btn-ghost btn-sm"><ChevronLeft size={18}/> Chats</Link>
     <h1 className="text-3xl font-bold my-4">Settings</h1>
     {authUser && <Link to="/profile" className="glass-setting-row glass-setting-group mb-5"><img src={authUser.profilePic || "/default-avatar.svg"} className="size-14 rounded-full object-cover" alt=""/><div className="flex-1 min-w-0"><strong>{authUser.fullName}</strong><p className="text-sm opacity-60 truncate">{authUser.email}</p></div><ChevronRight size={18}/></Link>}
-    <div className="glass-setting-group">{sections.map(([name,Icon])=><button key={name} className="glass-setting-row" onClick={()=>setSection(name)}><span className="p-2 rounded-xl bg-primary/10 text-primary"><Icon size={20}/></span><span className="flex-1">{name}</span><ChevronRight size={16}/></button>)}</div>
+    <div className="glass-setting-group">{sections.map(([name,Icon])=><button key={name} className="glass-setting-row" onClick={()=>openSection(name)}><span className="p-2 rounded-xl bg-primary/10 text-primary"><Icon size={20}/></span><span className="flex-1">{name}</span><ChevronRight size={16}/></button>)}</div>
     {authUser?.role==="admin"&&<Link to="/admin" className="glass-setting-row glass-setting-group mt-6"><Shield size={20}/> Admin dashboard <ChevronRight className="ml-auto" size={18}/></Link>}
     <div className="glass-setting-group mt-6"><button disabled={signingOut} className="glass-setting-row" onClick={()=>leave(true)}><ArrowLeftRight size={20}/> Switch account <span className="ml-auto text-xs opacity-60">Sign in again</span></button><button disabled={signingOut} className="glass-setting-row text-error" onClick={()=>leave(false)}><LogOut size={20}/> Log out</button></div>
   </main>;
   if (section !== "Theme") return <main key={section} className="glass-settings bg-base-200 talkly-settings-enter">
-    <button onClick={()=>setSection("")} className="btn btn-ghost btn-sm"><ChevronLeft size={18}/> Settings</button><h1 className="text-2xl font-bold my-4">{section}</h1>
+    <button onClick={backToSettings} className="btn btn-ghost btn-sm"><ChevronLeft size={18}/> Settings</button><h1 className="text-2xl font-bold my-4">{section}</h1>
     <div className="glass-setting-group p-4 space-y-4">
     {section==="Blocked Contacts" && <>{blocked.length===0 && <p>No blocked contacts</p>}{blocked.map(u=><div key={u._id} className="flex items-center justify-between gap-2"><span>{u.fullName}</span><button className="btn btn-sm" onClick={async()=>{try{await axiosInstance.put("/messages/block/"+u._id,{blocked:false});setBlocked(list=>list.filter(x=>x._id!==u._id));}catch{toast.error("Could not unblock");}}}>Unblock</button></div>)}</>}
     {section==="Accessibility" && <><label className="flex items-center justify-between gap-4"><span><strong>Reduce motion</strong><p className="text-sm opacity-70">Disable decorative animations and glass blur on this device.</p></span><input type="checkbox" className="toggle toggle-primary" checked={reduceMotion} onChange={e=>setReduceMotion(e.target.checked)}/></label><p className="text-sm opacity-60">Your system reduced-motion preference is also respected. Story playback timing is unchanged.</p></>}
@@ -54,7 +58,7 @@ const SettingsPage = () => {
   </main>;
   return (
     <div key="theme" className="glass-settings talkly-settings-enter">
-      <button className="btn btn-ghost btn-sm mb-4" onClick={()=>setSection("")}><ChevronLeft size={18}/> Settings</button>
+      <button className="btn btn-ghost btn-sm mb-4" onClick={backToSettings}><ChevronLeft size={18}/> Settings</button>
       <div className="space-y-6">
         <div className="flex flex-col gap-1">
           <h2 className="text-lg font-semibold">Theme</h2>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useChatStore } from "../store/useChatStore";
-import { Image, Send, X, Camera, Mic } from "lucide-react";
+import { Image, Send, X, Camera, Mic, Smile } from "lucide-react";
 import toast from "react-hot-toast";
 
 const MessageInput = () => {
@@ -136,7 +136,7 @@ const MessageInput = () => {
       {emojiOpen && <div className="nexus-emoji-picker" role="group" aria-label="Choose emoji">{["😀","😂","🥹","😍","❤️","👍","🙏","🔥","🎉","😎","😭","😮","🤔","👋","✅","💯","😊","🤣","😅","🙌","💙","✨","😴","😇"].map(emoji=><button type="button" key={emoji} disabled={isSending} onClick={()=>setText(t=>t+emoji)}>{emoji}</button>)}</div>}
       <form onSubmit={handleSendMessage} className="flex items-center gap-2">
         <div className="flex-1 min-w-0 flex gap-1">
-          <button type="button" className="btn btn-circle btn-ghost btn-sm self-center" aria-label="Emoji picker" aria-expanded={emojiOpen} onClick={()=>setEmojiOpen(v=>!v)}>☺</button>
+          <button type="button" className="btn btn-circle btn-ghost" aria-label="Open camera" disabled={isSending} onClick={openCamera}><Camera size={20}/></button>
           <input
             type="text"
             className="w-full input input-bordered rounded-lg input-sm sm:input-md"
@@ -153,7 +153,7 @@ const MessageInput = () => {
             onChange={handleImageChange}
           />
 
-          <button type="button" className="btn btn-circle btn-ghost" aria-label="Open camera" disabled={isSending} onClick={openCamera}><Camera size={20}/></button>
+          <button type="button" className="btn btn-circle btn-ghost self-center" aria-label="Emoji picker" aria-expanded={emojiOpen} disabled={isSending} onClick={()=>setEmojiOpen(v=>!v)}><Smile size={20}/></button>
           <button
             type="button"
             aria-label="Choose image"
