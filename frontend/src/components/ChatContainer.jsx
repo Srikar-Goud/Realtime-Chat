@@ -1,5 +1,6 @@
 import { useChatStore } from "../store/useChatStore";
 import { useEffect, useRef, useState } from "react";
+import {useLocation,useNavigate} from "react-router-dom";
 
 import { useThemeStore } from "../store/useThemeStore";
 import toast from "react-hot-toast";
@@ -24,13 +25,20 @@ const ChatContainer = () => {
   } = useChatStore();
   const { authUser } = useAuthStore();
   const reduceMotion=useThemeStore(s=>s.reduceMotion);
-  const [details,setDetails]=useState(false);
+  const route=useLocation(),navigate=useNavigate();
+  const details=new URLSearchParams(route.search).get("details")==="1";
+  const setDetails=open=>{
+    const p=new URLSearchParams(route.search);
+    if(open){p.set("details","1");navigate({pathname:"/",search:p.toString()},{state:{...route.state,fromChatDetails:true}});}
+    else if(route.state?.fromChatDetails)navigate(-1);
+    else {p.delete("details");navigate({pathname:"/",search:p.toString()},{replace:true,state:route.state});}
+  };
   const [report,setReport]=useState(false);
   const [reason,setReason]=useState("");
-  const [leaving,setLeaving]=useState(false);
+  const leaving=false;
   const users=useChatStore(s=>s.users);
   const blocked=users.find(u=>u._id===selectedUser._id)?.blocked ?? selectedUser.blocked;
-  const back=()=>{if(leaving)return;setLeaving(true);setTimeout(()=>{if(useChatStore.getState().selectedUser?._id===selectedUser._id)useChatStore.getState().setSelectedUser(null);},reduceMotion||window.matchMedia("(prefers-reduced-motion: reduce)").matches?0:220);};
+  const back=()=>{if(route.state?.talklyHome)navigate(-1);else navigate("/",{replace:true});};
   const action=async(kind)=>{try{if(kind==="clear"){if(!window.confirm("Clear this chat for you only?"))return;await axiosInstance.delete("/messages/clear/"+selectedUser._id);useChatStore.setState({messages:[],animatedMessageIds:[],receiptCache:{},requestVersion:useChatStore.getState().requestVersion+1,isMessagesLoading:false});await useChatStore.getState().getUsers(true);toast.success("Chat cleared for you");}else if(kind==="block"){if(!blocked&&!window.confirm("Block this contact?"))return;await axiosInstance.put("/messages/block/"+selectedUser._id,{blocked:!blocked});await useChatStore.getState().getUsers(true);toast.success(blocked?"Contact unblocked":"Contact blocked");}else{await axiosInstance.post("/messages/report/"+selectedUser._id,{reason});setReport(false);setReason("");toast.success("Report submitted");}}catch(e){toast.error(e.response?.data?.message||"Action failed");}};
   const [reactionId,setReactionId]=useState(null);
   const hold=useRef(null);
@@ -72,7 +80,7 @@ const ChatContainer = () => {
       document.removeEventListener("visibilitychange", mark);
     };
   }, [messages, selectedUser._id, isMessagesLoading, acknowledge, details]);
-  const latestOutgoing = [...messages].reverse().find(m => m.senderId === authUser._id)?._id;
+  const latestOutgoing = messages.findLast(m => m.senderId === authUser._id)?._id;
 
   if(details) return <section className="flex-1 min-w-0 overflow-y-auto nexus-slide-in bg-base-100 p-4"><button className="btn btn-ghost" onClick={()=>setDetails(false)}>‹ Back to chat</button><div className="flex flex-col items-center gap-2 py-6"><img src={selectedUser.profilePic||"/default-avatar.svg"} className="size-24 rounded-full object-cover" alt=""/><h2 className="text-2xl font-bold">{selectedUser.fullName}</h2><p>{selectedUser.bio||"No bio yet"}</p></div><h3 className="font-semibold mb-3">Shared media</h3><div className="grid grid-cols-3 gap-2">{messages.filter(m=>m.image).map(m=><a key={m._id} href={m.image} target="_blank" rel="noreferrer"><img src={m.image} className="aspect-square object-cover rounded-xl w-full" alt="Shared photo"/></a>)}</div>{!messages.some(m=>m.image||m.audio)&&<p className="opacity-60">No shared media</p>}{messages.filter(m=>m.audio).map(m=><audio key={m._id} controls preload="none" src={m.audio} className="max-w-full my-2"/>)}<div className="glass-setting-group mt-8"><button className="glass-setting-row text-error" onClick={()=>action("clear")}>Clear chat</button><button className="glass-setting-row text-error" onClick={()=>action("block")}>{blocked?"Unblock":"Block"} {selectedUser.fullName}</button><button className="glass-setting-row text-error" onClick={()=>setReport(v=>!v)}>Report</button></div>{report&&<form className="mt-3 space-y-2" onSubmit={e=>{e.preventDefault();action("report");}}><textarea className="textarea textarea-bordered w-full" maxLength={500} required value={reason} onChange={e=>setReason(e.target.value)} placeholder="Why are you reporting this contact?"/><button className="btn btn-error" disabled={!reason.trim()}>Submit report</button></form>}</section>;
   if (isMessagesLoading) {
