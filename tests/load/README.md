@@ -9,3 +9,14 @@ Calling prototype uses public STUN only, single server in-memory signaling, and 
 Generate or extend synthetic accounts with `node tests/load/generate-accounts.cjs 100`. Register only against the isolated local test database. Set UV_THREADPOOL_SIZE before Node starts and compare 4, 6 and 8 workers with the same 100-VU, five-minute workload; use a unique output filename for each run. Keep existing thresholds and production pool defaults unchanged. Run `node bcrypt-test.js` from backend for the isolated comparison.
 
 Before merging: run npm ci in backend and frontend and build frontend; verify old bcryptjs hashes, signup, wrong passwords, Google login/linking, missing and expired JWTs, password exclusion, voice upload/playback/reload, theme persistence, direct auth URLs, keyboard access, mobile layouts and reduced motion. Profile browser motion separately. Existing saved legacy themes remain selectable; fresh installations default to Emerald. No production thread-pool override is included.
+
+
+## Authentication profiling (isolated local instance)
+Start Docker container talkly-mongo-test, then from backend run `npm run dev:local`. It forces the local test URI, development mode, loopback binding, port 5001 and PERF_TIMING; default pool 6. To compare, set UV_THREADPOOL_SIZE before restarting. Regular dev and production commands retain their settings. Use a separate local JWT secret in backend .env (do not commit it).
+From repo root:
+- `k6 run -e VUS=10 -e MODE=burst --out json=latency-login-pool6-10-burst-r1.json tests/load/login-profile.js`
+- Repeat at 25, 50 and 100 (unique filenames). Each VU logs in once; burst starts together subject to scheduler/network timing.
+- `k6 run -e VUS=100 -e MODE=gradual --out json=latency-login-pool6-100-gradual-r1.json tests/load/login-profile.js` staggers starts by 200 ms, not a sustained arrival-rate test.
+- `k6 run -e VUS=100 --out json=latency-read-pool6-100-r1.json tests/load/read-profile.js` logs in sequentially during setup and measures read-only scenario traffic with separate phase tags. Setup requests still appear in unfiltered global HTTP totals; use phase:read metrics. Synthetic JWTs are passed only in k6 setup data, never printed. Do not use HTTP debug logging or real accounts.
+- Existing talkly.js remains the mixed workload baseline.
+Login stage headers are enabled by PERF_TIMING only: login_db, login_bcrypt (includes native worker queue and completion scheduling), login_token (JWT and cookie). These are elapsed wall-clock timings, not CPU-only timings. Missing timing headers fail the login profiling threshold. Existing bcrypt cost and login response contract are unchanged. PERF SAMPLE logs every five seconds in local mode include process CPU relative to one logical core (can exceed 100%), RSS, event-loop p99/max. No credentials are logged. Compare repeat runs, not just one sample; thresholds remain 1s login p95 and 500ms read p95. 
