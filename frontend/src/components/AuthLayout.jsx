@@ -1,14 +1,16 @@
 import {useLayoutEffect,useRef,useState} from "react";
+import {useThemeStore} from "../store/useThemeStore";
 import {Outlet,useLocation} from "react-router-dom";
 import AppearanceToggle from "./AppearanceToggle";
 import ConversationArt from "./ConversationArt";
 export default function AuthLayout(){
  const {pathname}=useLocation(),signup=pathname==="/signup";
  const previous=useRef(pathname);
+ const reduced=useThemeStore(s=>s.reduceMotion);
  const [sweep,setSweep]=useState(null);
  useLayoutEffect(()=>{
-  if(previous.current!==pathname){previous.current=pathname;setSweep({path:pathname});}
- },[pathname]);
+  if(previous.current!==pathname){previous.current=pathname;setSweep(reduced||matchMedia("(prefers-reduced-motion: reduce)").matches||matchMedia("(max-width: 767px)").matches?null:{path:pathname});}
+ },[pathname,reduced]);
  return <main className="talkly-liquid-auth talkly-full-auth">
   <div className="talkly-auth-brand"><img src="/talkly-logo.svg" alt=""/><strong>Talkly</strong></div><AppearanceToggle lamp/>
   <div className={"talkly-liquid-shell "+(signup?"is-signup":"")}>
