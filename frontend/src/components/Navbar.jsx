@@ -8,10 +8,9 @@ export default function Navbar(){
  const {authUser}=useAuthStore();
  const selected=useChatStore(s=>s.selectedUser);
  const route=useLocation();
- const [homeTab,setHomeTab]=useState("Chats");
- useEffect(()=>{const update=e=>setHomeTab(e.detail);window.addEventListener("talkly-tab",update);return()=>window.removeEventListener("talkly-tab",update);},[]);
+ const homeTab=new URLSearchParams(route.search).get("tab")||"Chats";
  const [open,setOpen]=useState(false);const menu=useRef(null);
- useEffect(()=>{setOpen(false);},[route.pathname,selected]);
+ useEffect(()=>{setOpen(false);},[route.pathname,route.search,selected]);
  useEffect(()=>{if(!open)return;const close=e=>{if(!menu.current?.contains(e.target))setOpen(false);};const key=e=>{if(e.key==="Escape")setOpen(false);};document.addEventListener("pointerdown",close);document.addEventListener("keydown",key);return()=>{document.removeEventListener("pointerdown",close);document.removeEventListener("keydown",key);};},[open]);
  if(!authUser || route.pathname!=="/" || selected || homeTab!=="Chats") return null;
  return <header className="bg-base-100 fixed top-0 w-full z-40 border-b border-base-300"><div className="h-16 px-4 flex items-center justify-between max-w-6xl mx-auto">
