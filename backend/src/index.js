@@ -5,7 +5,7 @@ import {protectRoute} from './middleware/auth.middleware.js';
 import dotenv from 'dotenv';
 dotenv.config();
 
-import { connectDB } from './lib/db.js';
+import { connectDB, localPoolState } from './lib/db.js';
 import dns from 'dns';
 import path from 'path';
 import cookieParser from 'cookie-parser';
@@ -31,7 +31,7 @@ app.use(cors({
     credentials: true,
 }));
 
-app.get("/api/health",(req,res)=>res.status(mongoose.connection.readyState===1?200:503).json({ok:mongoose.connection.readyState===1,...(process.env.TALKLY_LOCAL_TEST==="true"&&mongoose.connection.host==="127.0.0.1"&&mongoose.connection.name==="talkly_loadtest"?{localTest:true}:{})}));
+app.get("/api/health",(req,res)=>res.status(mongoose.connection.readyState===1?200:503).json({ok:mongoose.connection.readyState===1,...(process.env.TALKLY_LOCAL_TEST==="true"&&mongoose.connection.host==="127.0.0.1"&&mongoose.connection.name==="talkly_loadtest"?{localTest:true,pool:localPoolState(),uvThreads:Number(process.env.UV_THREADPOOL_SIZE||4)}:{})}));
 app.get("/api/calls",protectRoute,async(req,res)=>{try{res.json(await Call.find({$or:[{caller:req.user._id},{callee:req.user._id}]}).sort({createdAt:-1}).limit(100).populate("caller callee","fullName profilePic").lean());}catch{res.status(500).json({message:"Could not load calls"});}});
 app.use("/api/auth", authRoutes);
 app.use("/api/messages", messageRoutes);
