@@ -1,0 +1,12 @@
+import {spawn} from "node:child_process";
+import {createRequire} from "node:module";
+import {fileURLToPath} from "node:url";
+const require=createRequire(import.meta.url);
+const pool=process.env.UV_THREADPOOL_SIZE||"6";
+if(!["4","6","8","16"].includes(pool))throw new Error("Choose UV_THREADPOOL_SIZE=4,6,8,16");
+const env={...process.env,MONGODB_URI:"mongodb://127.0.0.1:27018/talkly_loadtest",NODE_ENV:"development",PORT:"5001",PERF_TIMING:"true",UV_THREADPOOL_SIZE:pool,TALKLY_LOCAL_TEST:"true"};
+console.log("Local test database: talkly_loadtest; port: 5001; UV_THREADPOOL_SIZE:",pool);
+const child=spawn(process.execPath,[require.resolve("nodemon/bin/nodemon.js"),"src/index.js"],{cwd:fileURLToPath(new URL("../",import.meta.url)),env,stdio:"inherit"});
+child.on("error",e=>{console.error(e.message);process.exitCode=1;});
+child.on("exit",(code,signal)=>{process.exitCode=code??(signal==="SIGINT"?130:1);});
+for(const signal of ["SIGINT","SIGTERM"])process.on(signal,()=>{if(!child.killed)child.kill(signal);});

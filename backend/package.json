@@ -4,6 +4,7 @@
   "main": "src/index.js",
   "scripts": {
     "dev": "nodemon src/index.js",
+    "dev:local": "node scripts/dev-local.js",
     "start": "node src/index.js",
     "seed": "node src/seeds/user.seed.js"
   },
