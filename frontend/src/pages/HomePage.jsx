@@ -14,7 +14,7 @@ import NoChatSelected from "../components/NoChatSelected";
 import ChatContainer from "../components/ChatContainer";
 const tabs = [["Chats",MessageSquare],["Status",Circle],["Groups",Users],["Calls",Phone]];
 export default function HomePage(){
-  const {selectedUser,setSelectedUser} = useChatStore();
+  const selectedUser=useChatStore(s=>s.selectedUser),setSelectedUser=useChatStore(s=>s.setSelectedUser);
   const route=useLocation(),navigate=useNavigate();
   const params=new URLSearchParams(route.search);
   const requested=params.get("tab");
@@ -40,21 +40,21 @@ export default function HomePage(){
     if(syncing.current||state.selectedUser?._id===prev.selectedUser?._id)return;
     const {routeChat:chat,tab:old}=current.current;
     if(state.selectedUser){if(chat===state.selectedUser._id&&old==="Chats")return;navigate({pathname:"/",search:new URLSearchParams({chat:state.selectedUser._id}).toString()},{state:{talklyHome:true,peer:state.selectedUser}});}
-    else if(chat)navigate("/",{replace:true});
+    else if(chat){if(current.current.route.state?.talklyHome)navigate(-1);else navigate("/",{replace:true});}
   }),[navigate]);
   const touch=useRef(null);
   useEffect(()=>{window.dispatchEvent(new CustomEvent("talkly-tab",{detail:tab}));return()=>window.dispatchEvent(new CustomEvent("talkly-tab",{detail:"Chats"}));},[tab]);
   useEffect(()=>{const open=()=>{setTab("Contacts");};window.addEventListener("talkly-new-chat",open);return()=>window.removeEventListener("talkly-new-chat",open);},[setTab]);
-  useEffect(()=>{const back=e=>{if(e.key==="Escape"){setTab("Chats");}};window.addEventListener("keydown",back);return()=>window.removeEventListener("keydown",back);},[setSelectedUser]);
+  useEffect(()=>{const back=e=>{if(e.key==="Escape"&&!e.defaultPrevented&&!current.current.route.search.includes("details=")){setTab("Chats");}};window.addEventListener("keydown",back);return()=>window.removeEventListener("keydown",back);},[setTab]);
   const [createRequest,setCreateRequest]=useState(false);
   const [cameraRequest,setCameraRequest]=useState(0);
   const [newStatus,setNewStatus]=useState(false);
   const authId=useAuthStore(s=>s.authUser?._id);
   const socket=useAuthStore(s=>s.socket);
   useEffect(()=>{let alive=true;const refresh=async()=>{try{const {data}=await axiosInstance.get("/status");if(alive)setNewStatus(data.some(s=>s.owner?._id!==authId&&!s.viewed));}catch{}};refresh();const timer=setInterval(()=>{if(document.visibilityState==="visible")refresh();},60000);window.addEventListener("talkly-status-refresh",refresh);socket?.on("statusChanged",refresh);socket?.on("connect",refresh);return()=>{alive=false;clearInterval(timer);window.removeEventListener("talkly-status-refresh",refresh);socket?.off("statusChanged",refresh);socket?.off("connect",refresh);};},[authId,socket]);
-  useEffect(()=>{const camera=()=>{setTab("Status");setCameraRequest(v=>v+1);};window.addEventListener("talkly-camera",camera);return()=>window.removeEventListener("talkly-camera",camera);},[setSelectedUser]);
+  useEffect(()=>{const camera=()=>{setTab("Status");setCameraRequest(v=>v+1);};window.addEventListener("talkly-camera",camera);return()=>window.removeEventListener("talkly-camera",camera);},[setTab]);
   useEffect(()=>{const search=()=>{if(tab!=="Chats"){setTab("Chats");setTimeout(()=>window.dispatchEvent(new Event("nexus-search")),100);}};window.addEventListener("nexus-search",search);return()=>window.removeEventListener("nexus-search",search);},[tab,setTab]);
-  useEffect(()=>{const create=()=>{setTab("Groups");setCreateRequest(true);};window.addEventListener("talkly-create-group",create);return()=>window.removeEventListener("talkly-create-group",create);},[setSelectedUser]);
+  useEffect(()=>{const create=()=>{setTab("Groups");setCreateRequest(true);};window.addEventListener("talkly-create-group",create);return()=>window.removeEventListener("talkly-create-group",create);},[setTab]);
   return <main onTouchStart={e=>{touch.current=null;if(selectedUser||tab==="Contacts"||e.touches.length!==1||e.target.closest("input,textarea,[role=dialog],nav"))return;touch.current=[e.touches[0].clientX,e.touches[0].clientY];}} onTouchCancel={()=>{touch.current=null;}} onTouchEnd={e=>{if(!touch.current)return;const [x,y]=touch.current;touch.current=null;const dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;if(e.target.closest("[role=dialog]")||Math.abs(dx)<75||Math.abs(dx)<Math.abs(dy)*1.5)return;const i=tabs.findIndex(([n])=>n===tab);const next=tabs[i+(dx<0?1:-1)];if(next)setTab(next[0]);}} className={selectedUser || tab!=="Chats" ? "glass-home glass-conversation bg-base-200" : "glass-home bg-base-200"}>
     <div className="glass-shell bg-base-100">
       {tab!=="Chats"&&<button className="btn btn-ghost btn-sm self-start m-2" onClick={()=>{setTab("Chats");}}>‹ Chats</button>}
