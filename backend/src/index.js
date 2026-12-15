@@ -47,5 +47,5 @@ if(process.env.NODE_ENV === "production") {
 }
 
 connectDB().then(()=>{
-    server.listen(PORT,()=>console.log(`Server is running on port ${PORT}`));
+    server.listen(PORT,process.env.TALKLY_LOCAL_TEST==="true"?"127.0.0.1":undefined,()=>console.log(`Server is running on port ${PORT}`));
 }).catch(()=>{process.exitCode=1;});
