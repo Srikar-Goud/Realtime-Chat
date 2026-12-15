@@ -20,3 +20,16 @@ From repo root:
 - `k6 run -e VUS=100 --out json=latency-read-pool6-100-r1.json tests/load/read-profile.js` logs in sequentially during setup and measures read-only scenario traffic with separate phase tags. Setup requests still appear in unfiltered global HTTP totals; use phase:read metrics. Synthetic JWTs are passed only in k6 setup data, never printed. Do not use HTTP debug logging or real accounts.
 - Existing talkly.js remains the mixed workload baseline.
 Login stage headers are enabled by PERF_TIMING only: login_db, login_bcrypt (includes native worker queue and completion scheduling), login_token (JWT and cookie). These are elapsed wall-clock timings, not CPU-only timings. Missing timing headers fail the login profiling threshold. Existing bcrypt cost and login response contract are unchanged. PERF SAMPLE logs every five seconds in local mode include process CPU relative to one logical core (can exceed 100%), RSS, event-loop p99/max. No credentials are logged. Compare repeat runs, not just one sample; thresholds remain 1s login p95 and 500ms read p95. 
+
+
+## MongoDB connection pool experiments
+The local launcher validates TALKLY_DB_MAX_POOL (default 100), TALKLY_DB_MIN_POOL (default 0), TALKLY_DB_MAX_CONNECTING (default 2). Only the isolated local server uses these overrides. Restart backend before each cold test. For each configuration, run one first burst after startup and a second burst without restarting; repeat pairs three times if practical. A cold test means first workload after process startup, not zero connections: connection initialization may already have opened sockets. Warm tests reuse the process, but report actual ready connections rather than assuming the pool is full.
+Configurations (UV=6, max pool=100): baseline min=0/connect=2; A min=10/connect=2; B min=10/connect=4; C min=20/connect=4. Set environment variables in backend terminal before npm run dev:local. Example PowerShell:
+```
+$env:UV_THREADPOOL_SIZE="6"
+$env:TALKLY_DB_MAX_POOL="100"
+$env:TALKLY_DB_MIN_POOL="10"
+$env:TALKLY_DB_MAX_CONNECTING="4"
+npm run dev:local
+```
+From repository root: `k6 run -e VUS=100 -e MODE=burst -e REQUIRE_UV6=true -e EXPECT_POOL_READY=10 --out json=latency-db-B-first-r1.json tests/load/login-profile.js`. For baseline use EXPECT_POOL_READY=0; for C use 20. The readiness check waits up to approximately 60 seconds and does not issue database queries. Run the same test with unique warm filename after a consistent recovery interval. Compare actual pool readiness, login and DB p95, bcrypt, checkout p95/p99/max, creation/closure counts and event-loop delays. Pool samples are five-second interval aggregates, not per-request correlated data; samples may span multiple operations, and capped samples report dropped counts. Local logging replaces per-event slow logs. Production connection settings and normal login thresholds remain unchanged. Run `node --test tests/pool-profile.test.js` from backend for helper tests.
