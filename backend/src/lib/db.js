@@ -16,7 +16,8 @@ export const connectDB=async()=>{
     client.on("connectionPoolCleared",()=>log("CONNECTION POOL CLEARED",{}));
     client.on("serverHeartbeatFailed",e=>log("HEARTBEAT FAILED",{duration:e.duration}));
     const loop=monitorEventLoopDelay({resolution:10});loop.enable();
-    setInterval(()=>{const max=loop.max/1e6;if(max>50)log("EVENT LOOP DELAY",{max:max.toFixed(2),p99:(loop.percentile(99)/1e6).toFixed(2)});loop.reset();},5000).unref();
+    let cpu=process.cpuUsage(),wall=process.hrtime.bigint();
+    setInterval(()=>{const max=loop.max/1e6;if(max>50)log("EVENT LOOP DELAY",{max:max.toFixed(2),p99:(loop.percentile(99)/1e6).toFixed(2)});if(process.env.TALKLY_LOCAL_TEST==="true"){const now=process.hrtime.bigint(),usage=process.cpuUsage(cpu),elapsed=Number(now-wall)/1000;log("PERF SAMPLE",{cpuPercentOfOneCore:Number(((usage.user+usage.system)/elapsed*100).toFixed(1)),rssMiB:Number((process.memoryUsage.rss()/1048576).toFixed(1)),eventLoopP99Ms:Number((loop.percentile(99)/1e6).toFixed(2)),eventLoopMaxMs:Number(max.toFixed(2))});cpu=process.cpuUsage();wall=now;}loop.reset();},5000).unref();
     console.log("Performance monitoring enabled");
   } catch(error) {console.error("Error connecting to MongoDB:",error.message);throw error;}
 };
