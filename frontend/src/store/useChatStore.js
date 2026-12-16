@@ -17,6 +17,9 @@ export const useChatStore = create((set, get) => ({
   selectedUser: null,
   isUsersLoading: false,
   isMessagesLoading: false,
+  isOlderMessagesLoading: false,
+  hasMoreMessages: false,
+  nextMessageCursor: null,
 
   getUsers: async (quiet = false) => {
     const owner=useAuthStore.getState().authUser?._id;
@@ -36,22 +39,58 @@ export const useChatStore = create((set, get) => ({
 
   getMessages: async (userId) => {
     const version = get().requestVersion + 1;
-    set({ isMessagesLoading: true, requestVersion: version });
+    set({isMessagesLoading:true,isOlderMessagesLoading:false,requestVersion:version});
     try {
-      const res = await axiosInstance.get(`/messages/${userId}`);
+      const {data} = await axiosInstance.get(`/messages/${userId}`);
       if (get().selectedUser?._id === userId && get().requestVersion === version) {
         set(state => {
-          const merged = new Map(res.data.map(m => [m._id,m]));
-          for (const m of state.messages) if (!merged.has(m._id)) merged.set(m._id,m);
-          return {messages:[...merged.values()].map(m=>mergeReceipt(m,state.receiptCache[m._id])).sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt))};
+          // Keep messages arriving over Socket.IO during the fetch.
+          const merged = new Map(data.messages.map(m=>[m._id,m]));
+          for(const m of state.messages) if(!merged.has(m._id)) merged.set(m._id,m);
+          return {
+            messages:[...merged.values()].map(m=>mergeReceipt(m,state.receiptCache[m._id]))
+              .sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt)||a._id.localeCompare(b._id)),
+            hasMoreMessages:data.hasMore,
+            nextMessageCursor:data.nextCursor,
+          };
         });
-        const ids = res.data.filter(m=>m.senderId===userId && !m.deliveredAt).map(m=>m._id);
+        const ids = data.messages.filter(m=>m.senderId===userId && !m.deliveredAt).map(m=>m._id);
         if(ids.length) get().acknowledge(ids,false);
       }
     } catch (error) {
-      toast.error(error.response.data.message);
+      if(get().requestVersion===version) toast.error(error.response?.data?.message || "Could not load messages");
     } finally {
-      if (get().requestVersion === version) set({ isMessagesLoading: false });
+      if (get().requestVersion === version) set({isMessagesLoading:false});
+    }
+  },
+
+  loadOlderMessages: async () => {
+    const {selectedUser,hasMoreMessages,nextMessageCursor,isOlderMessagesLoading,requestVersion} = get();
+    if(!selectedUser||!hasMoreMessages||!nextMessageCursor||isOlderMessagesLoading||get().isMessagesLoading) return 0;
+    const userId=selectedUser._id;
+    set({isOlderMessagesLoading:true});
+    try {
+      const {data}=await axiosInstance.get(`/messages/${userId}`,{params:{before:nextMessageCursor}});
+      if(get().selectedUser?._id!==userId||get().requestVersion!==requestVersion) return 0;
+      let added=0;
+      set(state=>{
+        const merged=new Map(state.messages.map(m=>[m._id,m]));
+        for(const m of data.messages){
+          if(!merged.has(m._id)) added++;
+          merged.set(m._id,mergeReceipt(m,state.receiptCache[m._id]));
+        }
+        return {
+          messages:[...merged.values()].sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt)||a._id.localeCompare(b._id)),
+          hasMoreMessages:data.hasMore,
+          nextMessageCursor:data.nextCursor,
+        };
+      });
+      return added;
+    } catch(error){
+      if(get().selectedUser?._id===userId) toast.error(error.response?.data?.message||"Could not load older messages");
+      return 0;
+    } finally {
+      if(get().selectedUser?._id===userId&&get().requestVersion===requestVersion) set({isOlderMessagesLoading:false});
     }
   },
   sendMessage: async (messageData) => {
@@ -118,5 +157,5 @@ export const useChatStore = create((set, get) => ({
     if (get().messageListener) socket?.off("newMessage", get().messageListener);
   },
 
-  setSelectedUser: (selectedUser) => set(state=>state.selectedUser?._id===selectedUser?._id ? {selectedUser} : {selectedUser,messages:[],animatedMessageIds:[],receiptCache:{},requestVersion:state.requestVersion+1,isMessagesLoading:!!selectedUser}),
+  setSelectedUser: (selectedUser) => set(state=>state.selectedUser?._id===selectedUser?._id ? {selectedUser} : {selectedUser,messages:[],animatedMessageIds:[],receiptCache:{},requestVersion:state.requestVersion+1,isMessagesLoading:!!selectedUser,isOlderMessagesLoading:false,hasMoreMessages:false,nextMessageCursor:null}),
 }));
