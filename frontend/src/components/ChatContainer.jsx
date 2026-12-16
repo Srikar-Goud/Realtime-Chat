@@ -63,6 +63,8 @@ const ChatContainer = () => {
   const prependAnchor=useRef(null);
   const followLatest=useRef(true);
   const scrollConversation=useRef(null);
+  const [historyAutoPaused,setHistoryAutoPaused]=useState(false);
+  const historyLoadingRef=useRef(false);
 
   // Initial pages and new messages follow the bottom only if the reader
   // has not scrolled into history. Prepending older messages preserves
@@ -74,6 +76,7 @@ const ChatContainer = () => {
       scrollConversation.current=selectedUser._id;
       prependAnchor.current=null;
       followLatest.current=true;
+      historyLoadingRef.current=false;
     }
     if(prependAnchor.current && messages[0]?._id!==prependAnchor.current.firstId){
       const anchor=prependAnchor.current;
@@ -84,19 +87,40 @@ const ChatContainer = () => {
     }
   },[messages.length,selectedUser._id,isMessagesLoading]);
 
+  const loadHistory=async(automatic=false)=>{
+    const el=scrollRef.current;
+    if(!el||prependAnchor.current||historyLoadingRef.current||!hasMoreMessages||isOlderMessagesLoading||isMessagesLoading||details)return;
+    if(automatic && historyAutoPaused)return;
+    historyLoadingRef.current=true;
+    prependAnchor.current={top:el.scrollTop,height:el.scrollHeight,firstId:messages[0]?._id};
+    try{
+      const count=await loadOlderMessages();
+      if(!count){
+        prependAnchor.current=null;
+        // Avoid retry loops on scroll when a network error or cursor issue occurs.
+        if(automatic)setHistoryAutoPaused(true);
+      }else if(historyAutoPaused){
+        setHistoryAutoPaused(false);
+      }
+    }finally{
+      historyLoadingRef.current=false;
+    }
+  };
+
   const onScroll=()=>{
     const el=scrollRef.current;
     if(!el)return;
     followLatest.current=el.scrollHeight-el.scrollTop-el.clientHeight<100;
+    // Scroll-driven prefetch: trigger before the oldest visible message
+    // reaches the viewport. A failure leaves a manual retry control.
+    if(el.scrollTop<=450 && !historyAutoPaused)void loadHistory(true);
   };
 
-  const loadHistory=async()=>{
-    const el=scrollRef.current;
-    if(!el||prependAnchor.current||!hasMoreMessages||isOlderMessagesLoading)return;
-    prependAnchor.current={top:el.scrollTop,height:el.scrollHeight,firstId:messages[0]?._id};
-    const count=await loadOlderMessages();
-    if(!count)prependAnchor.current=null;
-  };
+  useEffect(()=>{
+    setHistoryAutoPaused(false);
+    prependAnchor.current=null;
+    historyLoadingRef.current=false;
+  },[selectedUser._id]);
 
   useEffect(() => {
     if (isMessagesLoading || details) return;
@@ -132,8 +156,8 @@ const ChatContainer = () => {
 
       <div ref={scrollRef} onScroll={onScroll} className="flex-1 overflow-y-auto p-4 space-y-4">
         {hasMoreMessages && <div className="flex justify-center">
-          <button type="button" className="btn btn-ghost btn-sm" onClick={loadHistory} disabled={isOlderMessagesLoading} aria-label="Load older messages">
-            {isOlderMessagesLoading?"Loading older messages…":"Load older messages"}
+          <button type="button" className="btn btn-ghost btn-sm" onClick={()=>loadHistory(false)} disabled={isOlderMessagesLoading} aria-label="Load older messages">
+            {isOlderMessagesLoading?"Loading older messages…":historyAutoPaused?"Retry loading older messages":"Load older messages"}
           </button>
         </div>}
         {messages.map((message) => (
