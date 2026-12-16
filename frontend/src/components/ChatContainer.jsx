@@ -2,7 +2,6 @@ import { useChatStore } from "../store/useChatStore";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {useLocation,useNavigate} from "react-router-dom";
 
-import { useThemeStore } from "../store/useThemeStore";
 import toast from "react-hot-toast";
 import { axiosInstance } from "../lib/axios";
 import ChatHeader from "./ChatHeader";
@@ -27,7 +26,6 @@ const ChatContainer = () => {
     unsubscribeFromMessages,
   } = useChatStore();
   const { authUser } = useAuthStore();
-  const reduceMotion=useThemeStore(s=>s.reduceMotion);
   const route=useLocation(),navigate=useNavigate();
   const details=new URLSearchParams(route.search).get("details")==="1";
   const setDetails=open=>{
@@ -50,7 +48,6 @@ const ChatContainer = () => {
   useEffect(()=>()=>clearTimeout(hold.current),[]);
   useEffect(()=>{setReactionId(null);clearTimeout(hold.current);},[selectedUser._id]);
   const emojis=["👍","❤️","😂","😮","😢","🙏","🔥"];
-  const messageEndRef = useRef(null);
   const socket = useAuthStore(state=>state.socket);
 
   useEffect(() => {
@@ -180,7 +177,6 @@ const ChatContainer = () => {
             {message._id === latestOutgoing && <div className="nexus-message-meta nexus-receipt text-xs opacity-70 mt-1">{message.seenAt ? "Seen" : message.deliveredAt ? "Delivered" : "Sent"}</div>}
           </div>
         ))}
-        <div ref={messageEndRef} aria-hidden="true" />
       </div>
 
       {blocked?<p className="p-4 text-center opacity-70">You blocked this contact. Unblock from contact info to send messages.</p>:<MessageInput key={selectedUser._id} />}
