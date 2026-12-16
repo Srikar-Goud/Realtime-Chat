@@ -1,5 +1,6 @@
 import {timed} from "../lib/timing.js";
 import mongoose from "mongoose";
+import {encodeMessageCursor, decodeMessageCursor} from "../lib/message-pagination.js";
 import User from "../models/user.model.js";
 import Message from "../models/message.model.js";
 import { getReceiverSocketId } from "../lib/socket.js";
@@ -48,15 +49,37 @@ export const getMessages = async (req, res) => {
     const myId = req.user._id;
     if(!mongoose.isValidObjectId(userToChatId))return res.status(400).json({message:"Invalid contact"}); 
 
-    const messages = await Message.find({
+    const before = req.query.before;
+    const cursor = before === undefined ? null : decodeMessageCursor(before);
+    if (before !== undefined && !cursor) return res.status(400).json({message:"Invalid message cursor"});
+
+    const PAGE_SIZE = 50;
+    const conversation = {
       hiddenFor: {$ne:myId},
       $or: [
-        { senderId: myId, receiverId: userToChatId },
-        { senderId: userToChatId, receiverId: myId },
+        {senderId:myId,receiverId:userToChatId},
+        {senderId:userToChatId,receiverId:myId},
       ],
-    }).sort({ createdAt: 1, _id: 1 }).lean();
+    };
+    const filter = cursor ? {$and:[
+      conversation,
+      {$or:[
+        {createdAt:{$lt:cursor.createdAt}},
+        {createdAt:cursor.createdAt,_id:{$lt:cursor._id}},
+      ]},
+    ]} : conversation;
 
-    res.status(200).json(messages);
+    // Fetch newest first for an efficient bounded query, then return each
+    // page oldest first so the frontend can append and prepend consistently.
+    const rows = await timed(res,"message_history",()=>Message.find(filter)
+      .sort({createdAt:-1,_id:-1}).limit(PAGE_SIZE+1).lean());
+    const hasMore = rows.length > PAGE_SIZE;
+    const messages = rows.slice(0,PAGE_SIZE).reverse();
+    res.status(200).json({
+      messages,
+      hasMore,
+      nextCursor:hasMore ? encodeMessageCursor(messages[0]) : null,
+    });
   } catch (error) {
     console.log("Error in getMessages controller: ", error.message);
     res.status(500).json({ error: "Internal server error" });

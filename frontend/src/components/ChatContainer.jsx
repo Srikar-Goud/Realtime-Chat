@@ -1,8 +1,7 @@
 import { useChatStore } from "../store/useChatStore";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {useLocation,useNavigate} from "react-router-dom";
 
-import { useThemeStore } from "../store/useThemeStore";
 import toast from "react-hot-toast";
 import { axiosInstance } from "../lib/axios";
 import ChatHeader from "./ChatHeader";
@@ -18,13 +17,15 @@ const ChatContainer = () => {
     reactToMessage,
     animatedMessageIds,
     getMessages,
+    loadOlderMessages,
+    hasMoreMessages,
+    isOlderMessagesLoading,
     isMessagesLoading,
     selectedUser,
     subscribeToMessages,
     unsubscribeFromMessages,
   } = useChatStore();
   const { authUser } = useAuthStore();
-  const reduceMotion=useThemeStore(s=>s.reduceMotion);
   const route=useLocation(),navigate=useNavigate();
   const details=new URLSearchParams(route.search).get("details")==="1";
   const setDetails=open=>{
@@ -39,7 +40,7 @@ const ChatContainer = () => {
   const users=useChatStore(s=>s.users);
   const blocked=users.find(u=>u._id===selectedUser._id)?.blocked ?? selectedUser.blocked;
   const back=()=>{if(route.state?.talklyHome)navigate(-1);else navigate("/",{replace:true});};
-  const action=async(kind)=>{try{if(kind==="clear"){if(!window.confirm("Clear this chat for you only?"))return;await axiosInstance.delete("/messages/clear/"+selectedUser._id);useChatStore.setState({messages:[],animatedMessageIds:[],receiptCache:{},requestVersion:useChatStore.getState().requestVersion+1,isMessagesLoading:false});await useChatStore.getState().getUsers(true);toast.success("Chat cleared for you");}else if(kind==="block"){if(!blocked&&!window.confirm("Block this contact?"))return;await axiosInstance.put("/messages/block/"+selectedUser._id,{blocked:!blocked});await useChatStore.getState().getUsers(true);toast.success(blocked?"Contact unblocked":"Contact blocked");}else{await axiosInstance.post("/messages/report/"+selectedUser._id,{reason});setReport(false);setReason("");toast.success("Report submitted");}}catch(e){toast.error(e.response?.data?.message||"Action failed");}};
+  const action=async(kind)=>{try{if(kind==="clear"){if(!window.confirm("Clear this chat for you only?"))return;await axiosInstance.delete("/messages/clear/"+selectedUser._id);useChatStore.setState({messages:[],animatedMessageIds:[],receiptCache:{},requestVersion:useChatStore.getState().requestVersion+1,isMessagesLoading:false,isOlderMessagesLoading:false,hasMoreMessages:false,nextMessageCursor:null});await useChatStore.getState().getUsers(true);toast.success("Chat cleared for you");}else if(kind==="block"){if(!blocked&&!window.confirm("Block this contact?"))return;await axiosInstance.put("/messages/block/"+selectedUser._id,{blocked:!blocked});await useChatStore.getState().getUsers(true);toast.success(blocked?"Contact unblocked":"Contact blocked");}else{await axiosInstance.post("/messages/report/"+selectedUser._id,{reason});setReport(false);setReason("");toast.success("Report submitted");}}catch(e){toast.error(e.response?.data?.message||"Action failed");}};
   const [reactionId,setReactionId]=useState(null);
   const hold=useRef(null);
   const origin=useRef(null);
@@ -47,7 +48,6 @@ const ChatContainer = () => {
   useEffect(()=>()=>clearTimeout(hold.current),[]);
   useEffect(()=>{setReactionId(null);clearTimeout(hold.current);},[selectedUser._id]);
   const emojis=["👍","❤️","😂","😮","😢","🙏","🔥"];
-  const messageEndRef = useRef(null);
   const socket = useAuthStore(state=>state.socket);
 
   useEffect(() => {
@@ -59,11 +59,44 @@ const ChatContainer = () => {
     return () => {socket?.off("connect",refresh);unsubscribeFromMessages();};
   }, [selectedUser._id, getMessages, subscribeToMessages, unsubscribeFromMessages, socket]);
 
-  useEffect(() => {
-    if (messageEndRef.current && messages) {
-      messageEndRef.current.scrollIntoView({ behavior: reduceMotion||window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth" });
+  const scrollRef=useRef(null);
+  const prependAnchor=useRef(null);
+  const followLatest=useRef(true);
+  const scrollConversation=useRef(null);
+
+  // Initial pages and new messages follow the bottom only if the reader
+  // has not scrolled into history. Prepending older messages preserves
+  // the exact visible content instead of jumping back to the newest chat.
+  useLayoutEffect(()=>{
+    const el=scrollRef.current;
+    if(!el)return;
+    if(scrollConversation.current!==selectedUser._id){
+      scrollConversation.current=selectedUser._id;
+      prependAnchor.current=null;
+      followLatest.current=true;
     }
-  }, [messages.length,reduceMotion]);
+    if(prependAnchor.current && messages[0]?._id!==prependAnchor.current.firstId){
+      const anchor=prependAnchor.current;
+      prependAnchor.current=null;
+      el.scrollTop=anchor.top+(el.scrollHeight-anchor.height);
+    }else if(!prependAnchor.current && followLatest.current){
+      el.scrollTop=el.scrollHeight;
+    }
+  },[messages.length,selectedUser._id,isMessagesLoading]);
+
+  const onScroll=()=>{
+    const el=scrollRef.current;
+    if(!el)return;
+    followLatest.current=el.scrollHeight-el.scrollTop-el.clientHeight<100;
+  };
+
+  const loadHistory=async()=>{
+    const el=scrollRef.current;
+    if(!el||prependAnchor.current||!hasMoreMessages||isOlderMessagesLoading)return;
+    prependAnchor.current={top:el.scrollTop,height:el.scrollHeight,firstId:messages[0]?._id};
+    const count=await loadOlderMessages();
+    if(!count)prependAnchor.current=null;
+  };
 
   useEffect(() => {
     if (isMessagesLoading || details) return;
@@ -97,7 +130,12 @@ const ChatContainer = () => {
     <div className={"flex-1 min-w-0 flex flex-col overflow-hidden "+(leaving?"nexus-slide-out":"nexus-slide-in")}>
       <ChatHeader onProfile={()=>setDetails(true)} onBack={back}/>
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div ref={scrollRef} onScroll={onScroll} className="flex-1 overflow-y-auto p-4 space-y-4">
+        {hasMoreMessages && <div className="flex justify-center">
+          <button type="button" className="btn btn-ghost btn-sm" onClick={loadHistory} disabled={isOlderMessagesLoading} aria-label="Load older messages">
+            {isOlderMessagesLoading?"Loading older messages…":"Load older messages"}
+          </button>
+        </div>}
         {messages.map((message) => (
           <div
             key={message._id}
@@ -139,7 +177,6 @@ const ChatContainer = () => {
             {message._id === latestOutgoing && <div className="nexus-message-meta nexus-receipt text-xs opacity-70 mt-1">{message.seenAt ? "Seen" : message.deliveredAt ? "Delivered" : "Sent"}</div>}
           </div>
         ))}
-        <div ref={messageEndRef} aria-hidden="true" />
       </div>
 
       {blocked?<p className="p-4 text-center opacity-70">You blocked this contact. Unblock from contact info to send messages.</p>:<MessageInput key={selectedUser._id} />}
