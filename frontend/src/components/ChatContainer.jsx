@@ -75,11 +75,11 @@ const ChatContainer = () => {
       prependAnchor.current=null;
       followLatest.current=true;
     }
-    if(prependAnchor.current){
+    if(prependAnchor.current && messages[0]?._id!==prependAnchor.current.firstId){
       const anchor=prependAnchor.current;
       prependAnchor.current=null;
       el.scrollTop=anchor.top+(el.scrollHeight-anchor.height);
-    }else if(followLatest.current){
+    }else if(!prependAnchor.current && followLatest.current){
       el.scrollTop=el.scrollHeight;
     }
   },[messages.length,selectedUser._id,isMessagesLoading]);
@@ -93,7 +93,7 @@ const ChatContainer = () => {
   const loadHistory=async()=>{
     const el=scrollRef.current;
     if(!el||prependAnchor.current||!hasMoreMessages||isOlderMessagesLoading)return;
-    prependAnchor.current={top:el.scrollTop,height:el.scrollHeight};
+    prependAnchor.current={top:el.scrollTop,height:el.scrollHeight,firstId:messages[0]?._id};
     const count=await loadOlderMessages();
     if(!count)prependAnchor.current=null;
   };
