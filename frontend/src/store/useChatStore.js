@@ -64,7 +64,7 @@ export const useChatStore = create((set, get) => ({
     }
   },
 
-  loadOlderMessages: async () => {
+  loadOlderMessages: async (beforePrepend) => {
     const {selectedUser,hasMoreMessages,nextMessageCursor,isOlderMessagesLoading,requestVersion} = get();
     if(!selectedUser||!hasMoreMessages||!nextMessageCursor||isOlderMessagesLoading||get().isMessagesLoading) return 0;
     const userId=selectedUser._id;
@@ -72,6 +72,8 @@ export const useChatStore = create((set, get) => ({
     try {
       const {data}=await axiosInstance.get(`/messages/${userId}`,{params:{before:nextMessageCursor}});
       if(get().selectedUser?._id!==userId||get().requestVersion!==requestVersion) return 0;
+      // Measure the viewport just before the page is committed, not when the network request starts.
+      beforePrepend?.();
       let added=0;
       set(state=>{
         const merged=new Map(state.messages.map(m=>[m._id,m]));

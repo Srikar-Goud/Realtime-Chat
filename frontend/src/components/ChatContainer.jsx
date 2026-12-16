@@ -19,6 +19,7 @@ const ChatContainer = () => {
     getMessages,
     loadOlderMessages,
     hasMoreMessages,
+    requestVersion,
     isOlderMessagesLoading,
     isMessagesLoading,
     selectedUser,
@@ -63,39 +64,65 @@ const ChatContainer = () => {
   const prependAnchor=useRef(null);
   const followLatest=useRef(true);
   const scrollConversation=useRef(null);
+  const previousScrollTop=useRef(0);
+  const autoAttempted=useRef(null);
+  const firstMessageId=messages[0]?._id;
 
-  // Initial pages and new messages follow the bottom only if the reader
-  // has not scrolled into history. Prepending older messages preserves
-  // the exact visible content instead of jumping back to the newest chat.
+  // Keep the first previously loaded message at the same viewport position.
+  // Unlike scrollHeight deltas, this also handles new messages appended
+  // while an older page is being fetched.
   useLayoutEffect(()=>{
     const el=scrollRef.current;
-    if(!el)return;
-    if(scrollConversation.current!==selectedUser._id){
-      scrollConversation.current=selectedUser._id;
+    if(scrollConversation.current!==requestVersion){
+      scrollConversation.current=requestVersion;
       prependAnchor.current=null;
+      autoAttempted.current=null;
       followLatest.current=true;
+      previousScrollTop.current=0;
     }
-    if(prependAnchor.current && messages[0]?._id!==prependAnchor.current.firstId){
-      const anchor=prependAnchor.current;
+    if(!el)return;
+    const anchor=prependAnchor.current;
+    if(anchor && firstMessageId!==anchor.firstId){
       prependAnchor.current=null;
-      el.scrollTop=anchor.top+(el.scrollHeight-anchor.height);
-    }else if(!prependAnchor.current && followLatest.current){
+      const node=el.querySelector(`[data-history-id="${anchor.firstId}"]`);
+      if(node) el.scrollTop+=node.getBoundingClientRect().top-anchor.top;
+    }else if(!anchor && followLatest.current){
       el.scrollTop=el.scrollHeight;
     }
-  },[messages.length,selectedUser._id,isMessagesLoading]);
+    if(!isOlderMessagesLoading)prependAnchor.current=null;
+    previousScrollTop.current=el.scrollTop;
+  },[messages.length,firstMessageId,requestVersion,isMessagesLoading,isOlderMessagesLoading,details]);
+
+  const loadHistory=async(auto=false)=>{
+    const state=useChatStore.getState();
+    if(!scrollRef.current||!state.hasMoreMessages||!state.nextMessageCursor||
+       state.isOlderMessagesLoading||state.isMessagesLoading)return;
+    const cursor=state.nextMessageCursor;
+    const version=state.requestVersion;
+    if(auto && autoAttempted.current===cursor)return;
+    // One automatic attempt per cursor. A failed request stays manually
+    // retryable rather than looping on every scroll event.
+    autoAttempted.current=cursor;
+    const count=await loadOlderMessages(()=>{
+      const el=scrollRef.current;
+      const firstId=useChatStore.getState().messages[0]?._id;
+      if(!el||!firstId)return;
+      const node=el.querySelector(`[data-history-id="${firstId}"]`);
+      if(node)prependAnchor.current={firstId,top:node.getBoundingClientRect().top};
+    });
+    if(!count && useChatStore.getState().requestVersion===version)prependAnchor.current=null;
+  };
 
   const onScroll=()=>{
     const el=scrollRef.current;
     if(!el)return;
-    followLatest.current=el.scrollHeight-el.scrollTop-el.clientHeight<100;
-  };
-
-  const loadHistory=async()=>{
-    const el=scrollRef.current;
-    if(!el||prependAnchor.current||!hasMoreMessages||isOlderMessagesLoading)return;
-    prependAnchor.current={top:el.scrollTop,height:el.scrollHeight,firstId:messages[0]?._id};
-    const count=await loadOlderMessages();
-    if(!count)prependAnchor.current=null;
+    const top=el.scrollTop;
+    const movingUp=top<previousScrollTop.current;
+    previousScrollTop.current=top;
+    followLatest.current=el.scrollHeight-top-el.clientHeight<100;
+    // Fetch one older page when approaching the top, without waiting
+    // for the user to hit the end of the loaded history.
+    if(movingUp && top<=400)void loadHistory(true);
   };
 
   useEffect(() => {
@@ -130,15 +157,16 @@ const ChatContainer = () => {
     <div className={"flex-1 min-w-0 flex flex-col overflow-hidden "+(leaving?"nexus-slide-out":"nexus-slide-in")}>
       <ChatHeader onProfile={()=>setDetails(true)} onBack={back}/>
 
-      <div ref={scrollRef} onScroll={onScroll} className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div ref={scrollRef} onScroll={onScroll} style={{overflowAnchor:"none"}} className="flex-1 overflow-y-auto p-4 space-y-4">
         {hasMoreMessages && <div className="flex justify-center">
-          <button type="button" className="btn btn-ghost btn-sm" onClick={loadHistory} disabled={isOlderMessagesLoading} aria-label="Load older messages">
+          <button type="button" className="btn btn-ghost btn-sm" onClick={()=>loadHistory(false)} disabled={isOlderMessagesLoading} aria-label="Load older messages">
             {isOlderMessagesLoading?"Loading older messages…":"Load older messages"}
           </button>
         </div>}
         {messages.map((message) => (
           <div
             key={message._id}
+            data-history-id={message._id}
             className={`chat ${message.senderId === authUser._id ? "chat-end" : "chat-start"}`}
           >
             <div className=" chat-image avatar">
