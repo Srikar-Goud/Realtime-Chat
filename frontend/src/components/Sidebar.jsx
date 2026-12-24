@@ -62,9 +62,10 @@ const Sidebar = () => {
       </div>
 
       <div className="overflow-y-auto w-full py-3 pb-20">
-        {filteredUsers.map((user) => (
+        {filteredUsers.map((user, index) => (
           <button
             key={user._id}
+            style={{ "--row": Math.min(index, 6) }}
             onPointerDown={e=>{cancelHold();suppress.current=false;origin.current=[e.clientX,e.clientY];hold.current=setTimeout(()=>{suppress.current=true;setMenu(user);},450);}}
             onPointerMove={e=>{if(origin.current&&Math.hypot(e.clientX-origin.current[0],e.clientY-origin.current[1])>10)cancelHold();}}
             onPointerUp={cancelHold} onPointerCancel={cancelHold} onPointerLeave={cancelHold}

@@ -1,43 +1,9 @@
-/* Only the appearance switch opts into root view transitions. */
-html.talkly-theme-transition::view-transition-old(root),html.talkly-theme-transition::view-transition-new(root){animation:none;mix-blend-mode:normal}
-html.talkly-theme-transition::view-transition-new(root){z-index:2}
-html.talkly-theme-transition::view-transition-old(root){z-index:1}
 .talkly-app-root{min-height:100dvh;background:var(--talkly-deep);color:var(--talkly-ink)}
 [data-theme="dark"]{--talkly-art-dark:#0b1420;--talkly-art-light:#1c3a48;--talkly-art-bright:#83e5d0}
 [data-theme="light"]{--talkly-art-dark:#0c514a;--talkly-art-light:#22816e;--talkly-art-bright:#c9ffeb}
-[data-theme]>.talkly-full-auth{padding:0;position:relative;display:block;min-height:100dvh}
-.talkly-full-auth .talkly-liquid-shell{width:100%;min-height:100dvh;border:0;border-radius:0;box-shadow:none;overflow:hidden}
-.talkly-full-auth .talkly-liquid-art{padding:100px clamp(24px,5vw,84px) 40px;border-radius:0 20% 30% 0 / 0 15% 35% 0}
-.talkly-full-auth .talkly-liquid-shell.is-signup .talkly-liquid-art{padding:100px clamp(24px,5vw,84px) 40px;border-radius:20% 0 0 30% / 15% 0 0 35%}
-.talkly-full-auth .talkly-liquid-form{padding:110px 32px 36px;background:var(--talkly-surface);color:var(--talkly-ink)}
-.talkly-full-auth .talkly-liquid-art,.talkly-full-auth .talkly-liquid-form{transition:transform .48s cubic-bezier(.22,.75,.25,1)}
-.talkly-full-auth .talkly-liquid-sweep{animation-duration:.48s}
-.talkly-auth-brand{position:absolute;left:24px;top:24px;z-index:8;display:flex;align-items:center;gap:8px;color:var(--talkly-ink);background:var(--talkly-surface);padding:6px 12px;border-radius:99px;font-size:20px}
-.talkly-auth-brand img{width:34px;height:34px}
-.talkly-hanging-lamp{position:absolute;right:28px;top:0;width:76px;height:132px;z-index:10;transform-origin:50% 0;animation:talkly-lamp-sway 2.8s ease-in-out 2; color:var(--talkly-ink);background:transparent;border:0;cursor:pointer}
-.talkly-hanging-lamp svg{width:100%;height:100%;overflow:visible}
-.talkly-hanging-lamp:focus-visible{outline:2px solid var(--talkly-accent);outline-offset:4px;border-radius:12px}
-.lamp-glass{fill:#ffe6a1;stroke:#bd8d36;stroke-width:1.6}
-.lamp-filament{fill:none;stroke:#b88627;stroke-width:2}
-.lamp-halo{fill:#ffe28a;opacity:.28}
-.lamp-crack{fill:none;stroke:#d7e2f1;stroke-width:1.8}
-[data-theme]:not([data-theme="light"]) .lamp-glass{fill:#344254;stroke:#a7b9c9}
-[data-theme]:not([data-theme="light"]) .lamp-filament{stroke:#a4b3c4}
-[data-theme]:not([data-theme="light"]) .lamp-halo{opacity:0}
-@keyframes talkly-lamp-sway{0%,100%{transform:rotate(0)}25%{transform:rotate(4deg)}75%{transform:rotate(-4deg)}}
 .talkly-mode-toggle{color:var(--talkly-ink)}
-[data-theme="dark"] .talkly-liquid-card,[data-theme="dark"] .talkly-welcome,[data-theme="dark"] .glass-shell,[data-theme="dark"] .glass-settings{color:var(--talkly-ink)}
-[data-theme="dark"] .talkly-liquid-card input{color:var(--talkly-ink)}
-[data-theme="dark"] .talkly-liquid-card input::placeholder{color:color-mix(in srgb,var(--talkly-ink) 60%,transparent)}
+[data-theme="dark"] .talkly-welcome,[data-theme="dark"] .glass-shell,[data-theme="dark"] .glass-settings{color:var(--talkly-ink)}
 [data-theme] .glass-nav{width:min(560px,calc(100% - 24px));margin-inline:auto;box-shadow:0 4px 12px #0002;background:var(--talkly-surface);backdrop-filter:none}
-[data-theme] .nexus-nav:before{transition:transform .28s cubic-bezier(.22,.75,.25,1)}
+[data-theme] .nexus-nav:before{transition:transform var(--base) var(--ease)}
 [data-theme] .nexus-page-enter,[data-theme] .nexus-slide-in,[data-theme] .talkly-settings-enter{animation-duration:.2s}
 [data-theme] .liquid-header,[data-theme] .liquid-composer,[data-theme] .liquid-tabs{backdrop-filter:none;-webkit-backdrop-filter:none}
-@media(max-width:767px){
- .talkly-full-auth .talkly-liquid-shell{min-height:100dvh}
- .talkly-full-auth .talkly-liquid-shell .talkly-liquid-art,.talkly-full-auth .talkly-liquid-shell.is-signup .talkly-liquid-art{padding:100px 22px 32px;border-radius:0 0 25% 10% / 0 0 16% 10%}
- .talkly-full-auth .talkly-liquid-shell .talkly-liquid-form{padding:12px 24px 28px;flex:1}
- .talkly-auth-brand{left:14px;top:14px;font-size:17px}
- .talkly-hanging-lamp{right:14px;width:60px;height:104px}
-}
-@media(prefers-reduced-motion:reduce){.talkly-hanging-lamp,.talkly-full-auth .talkly-liquid-art,.talkly-full-auth .talkly-liquid-form{animation:none!important;transition:none!important}}
