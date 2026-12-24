@@ -1,0 +1,824 @@
+html:has(.access) {
+  scrollbar-gutter: auto;
+}
+.launch {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  background: var(--talkly-surface);
+  font-size: 32px;
+  letter-spacing: -0.06em;
+}
+.launch img {
+  animation: settle var(--slow) var(--spring) both;
+}
+.launch strong {
+  animation: talkly-content-in var(--base) var(--fast) var(--ease) both;
+}
+.launch[data-ready="true"] {
+  animation: handoff var(--base) var(--slow) var(--ease) both;
+  pointer-events: none;
+}
+@keyframes handoff {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes settle {
+  from {
+    transform: scale(0.74) translateY(12px);
+    opacity: 0;
+  }
+}
+[data-reduce-motion="true"] .launch[data-ready="true"] {
+  display: none;
+}
+
+html.talkly-theme-transition::view-transition-old(root),
+html.talkly-theme-transition::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html.talkly-theme-transition::view-transition-new(root) {
+  animation: illuminate var(--slow) var(--ease) both;
+}
+@keyframes illuminate {
+  from {
+    opacity: 0;
+  }
+}
+.talkly-theme-transition .access::after {
+  view-transition-name: glow;
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  background: radial-gradient(circle at var(--source), oklch(var(--wa) / 0.32), transparent 55%);
+}
+html.talkly-theme-transition::view-transition-group(glow) {
+  animation: none;
+}
+html.talkly-theme-transition::view-transition-old(glow) {
+  animation: none;
+  opacity: 0;
+}
+html.talkly-theme-transition::view-transition-new(glow) {
+  transform-origin: var(--source);
+  animation: bloom var(--slow) var(--ease) both;
+}
+@keyframes bloom {
+  from {
+    transform: scale(0.14);
+    opacity: 0;
+  }
+  38% {
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+}
+
+@supports (color: oklch(from currentColor l c h)) {
+  [data-theme="dark"] .access {
+    --talkly-ink: oklch(from oklch(var(--bc)) calc(l + 0.17) c h);
+    color: var(--talkly-ink);
+  }
+}
+.access {
+  --brand: color-mix(in srgb, var(--talkly-accent) 78%, var(--talkly-ink));
+  --muted: color-mix(in srgb, var(--talkly-ink) 78%, var(--talkly-surface));
+  --line: color-mix(in srgb, var(--talkly-ink) 19%, var(--talkly-surface));
+  --ridge: color-mix(in srgb, var(--talkly-accent) 48%, oklch(var(--n)));
+  --lift: 0 12px 32px oklch(var(--n)/0.14), 0 2px 6px oklch(var(--n)/0.08);
+  background: var(--talkly-surface);
+  min-height: 100svh;
+  overflow: clip;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 24px;
+  position: relative;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.access :is(a, button):focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 4px;
+}
+.welcome {
+  position: relative;
+  border-radius: 32px;
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse 58% 28% at 54% 79%, oklch(var(--wa) / 0.46), transparent),
+    radial-gradient(ellipse at 80% 60%, oklch(var(--s) / 0.15), transparent 62%),
+    linear-gradient(158deg, oklch(var(--p) / 0.07), oklch(var(--p) / 0.22) 64%, oklch(var(--s) / 0.22));
+}
+.wordmark {
+  position: absolute;
+  top: 40px;
+  left: 48px;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.wordmark img {
+  width: 44px;
+}
+.scene {
+  position: absolute;
+  inset: 0;
+  text-align: center;
+  container-type: size;
+}
+.scene h2 {
+  position: absolute;
+  top: 21%;
+  width: 100%;
+  font-size: min(9.2cqw, 8cqh);
+  font-weight: 700;
+  letter-spacing: -0.065em;
+  line-height: 1.1;
+}
+.scene h2 span {
+  display: inline-block;
+  animation: talkly-content-in var(--slow) calc(var(--slow) + var(--i) * 55ms) var(--ease) both;
+}
+.scene em {
+  position: relative;
+  color: var(--brand);
+  font-family: Georgia, serif;
+  font-size: 1.12em;
+  letter-spacing: -0.06em;
+}
+.scene em svg {
+  position: absolute;
+  top: 97%;
+  left: 0;
+  width: 100%;
+}
+.flight,
+.hills,
+.exchange {
+  transition: transform var(--slow) var(--ease);
+}
+.flight,
+.hills {
+  position: absolute;
+  color: var(--talkly-accent);
+  pointer-events: none;
+  z-index: -1;
+}
+.flight {
+  right: 5%;
+  width: 28%;
+  top: 5%;
+  max-height: 14%;
+  transform: translate(var(--dx, 0px), var(--dy, 0px));
+}
+.hills {
+  width: 104%;
+  left: -2%;
+  bottom: -2%;
+  height: 53%;
+  transform: translate(calc(var(--dx, 0px) * -0.45), calc(var(--dy, 0px) * -0.45));
+}
+.sample {
+  position: absolute;
+  top: 51%;
+  width: 76%;
+  height: 26%;
+  left: 12%;
+  border-radius: 24px;
+}
+.exchange {
+  display: block;
+  position: absolute;
+  inset: 0;
+  transform: translate(calc(var(--dx, 0px) * 0.65), var(--dy, 0px));
+  font-size: clamp(15px, 2.9cqw, 22px);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.bubble,
+.dots,
+.reaction {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  padding: 0.85em 1.25em;
+  box-shadow: var(--lift);
+  border-radius: 1.35em;
+  background: var(--talkly-surface);
+  white-space: nowrap;
+}
+.bubble,
+.reaction,
+.reply > svg:first-child {
+  animation: settle var(--slow) var(--spring) both;
+}
+.hello {
+  left: 12%;
+  top: 0;
+  border-bottom-left-radius: 0.3em;
+  animation-delay: calc(var(--slow) * 2);
+}
+.reply,
+.dots {
+  right: 12%;
+  top: 49%;
+  background: var(--talkly-accent);
+  color: var(--talkly-accent-ink);
+  border-bottom-right-radius: 0.3em;
+}
+.reply {
+  animation-delay: calc(var(--slow) * 6);
+}
+.reply > svg:first-child {
+  animation-delay: calc(var(--slow) * 7);
+}
+.portrait {
+  position: absolute;
+  width: 2.6em;
+  right: calc(100% + 0.55em);
+  bottom: 0;
+  overflow: hidden;
+  border: 2px solid var(--talkly-surface);
+  border-radius: 50%;
+  box-shadow: var(--lift);
+  --skin: color-mix(in srgb, oklch(var(--wa)) 55%, oklch(var(--nc)));
+  color: oklch(var(--n));
+  fill: currentColor;
+}
+.reply .portrait {
+  left: calc(100% + 0.55em);
+}
+.reaction {
+  top: 49%;
+  margin-top: 2.35em;
+  right: 44%;
+  padding: 0.32em 0.55em;
+  border-radius: 99px;
+  font-size: 1.06em;
+  animation-delay: calc(var(--slow) * 8);
+}
+.dots {
+  opacity: 0;
+  animation: typing calc(var(--slow) * 3) calc(var(--slow) * 3) var(--ease);
+}
+.dots i {
+  background: currentColor;
+  width: 0.45em;
+  height: 0.45em;
+  border-radius: 50%;
+  animation: bounce var(--slow) calc(var(--slow) * 3) 3;
+}
+.dots i:nth-child(2) {
+  animation-delay: calc(var(--slow) * 3 + 100ms);
+}
+.dots i:nth-child(3) {
+  animation-delay: calc(var(--slow) * 3 + 200ms);
+}
+@keyframes typing {
+  15%,
+  85% {
+    opacity: 1;
+  }
+}
+@keyframes bounce {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.pendant {
+  position: absolute;
+  right: 4%;
+  top: 0;
+  width: 88px;
+  z-index: 2;
+}
+.pendant::before {
+  content: "";
+  position: absolute;
+  inset: 0 -50% -30%;
+  background: radial-gradient(circle at center, oklch(var(--wa) / 0.28), transparent 64%);
+  pointer-events: none;
+}
+.pendant[aria-pressed="true"]::before {
+  opacity: 0.12;
+}
+.pendant[aria-pressed="true"] .bulb {
+  fill: var(--talkly-edge);
+}
+.pendant svg {
+  transform-origin: top;
+  animation: swing var(--slow) var(--ease);
+  transition: transform var(--base) var(--spring);
+  overflow: visible;
+}
+.pendant:active svg {
+  transform: translateY(8px);
+}
+@keyframes swing {
+  from {
+    transform: translateY(8px) rotate(-6deg);
+  }
+  60% {
+    transform: rotate(3deg);
+  }
+}
+
+.account {
+  position: relative;
+  isolation: isolate;
+  margin: 80px 0 48px;
+  --intro-time: calc(var(--slow) * 5);
+  width: min(416px, 80%);
+  align-self: center;
+  justify-self: center;
+  display: grid;
+  gap: 24px;
+  color: var(--muted);
+}
+/* The bubble and card are separate surfaces so text never stretches. */
+.account-content {
+  display: grid;
+  gap: inherit;
+}
+.card-surface {
+  position: absolute;
+  inset: -32px;
+  z-index: -1;
+  background: color-mix(in srgb, var(--talkly-accent) 5%, var(--talkly-surface));
+  border-radius: 32px;
+}
+.first-hello {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  animation: open-account var(--intro-time) linear both;
+}
+.first-hello > span {
+  grid-area: 1/1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 28px;
+  box-shadow: var(--lift);
+}
+.first-dots {
+  background: var(--talkly-accent);
+  color: var(--talkly-accent-ink);
+  width: 76px;
+  height: 48px;
+  gap: 6px;
+  animation: dot-pill var(--intro-time) var(--spring) both;
+}
+.first-dots i {
+  background: currentColor;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  animation: bounce calc(var(--base) * 2) var(--slow) 2;
+}
+.first-dots i:nth-child(2) {
+  animation-delay: calc(var(--slow) + 90ms);
+}
+.first-dots i:last-child {
+  animation-delay: calc(var(--slow) + 180ms);
+}
+.first-hello > .first-message {
+  width: 224px;
+  height: 56px;
+  color: var(--talkly-ink);
+  background: var(--talkly-deep);
+  border-bottom-left-radius: 6px;
+  animation: say-hello var(--intro-time) var(--spring) both;
+}
+.account:has(.first-hello) .card-surface {
+  animation: grow-account var(--intro-time) var(--spring) both;
+}
+.account:has(.first-hello) .account-content {
+  animation: reveal-account var(--intro-time) var(--ease) both;
+  pointer-events: none;
+}
+@keyframes dot-pill {
+  0%,
+  22% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  33%,
+  48% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  60%,
+  100% {
+    opacity: 0;
+    transform: scale(2.8, 1.14);
+  }
+}
+@keyframes say-hello {
+  0%,
+  48% {
+    opacity: 0;
+    transform: scale(0.34, 0.86);
+  }
+  62%,
+  79% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  90%,
+  100% {
+    opacity: 0;
+    transform: scale(1.15);
+  }
+}
+@keyframes grow-account {
+  0%,
+  78% {
+    opacity: 0;
+    transform: scale(0.56, 0.1);
+  }
+  84% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes reveal-account {
+  0%,
+  86% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes open-account {
+  0%,
+  88% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.access[data-complete="true"] .card-surface {
+  animation: fill-screen var(--slow) var(--slow) var(--ease) both;
+}
+.access[data-complete="true"] :is(.account-content, .welcome, .pendant) {
+  animation: handoff var(--base) var(--slow) var(--ease) both;
+}
+@keyframes fill-screen {
+  to {
+    transform: scale(9, 6);
+  }
+}
+.account h1 {
+  font-size: clamp(36px, 3.25vw, 48px);
+  letter-spacing: -0.055em;
+  line-height: 1.14;
+  color: var(--talkly-ink);
+  font-weight: 750;
+  margin-bottom: 8px;
+}
+.account nav {
+  display: flex;
+  isolation: isolate;
+  position: relative;
+  background: var(--talkly-deep);
+  border-radius: 16px;
+  padding: 4px;
+}
+.account nav::before {
+  content: "";
+  position: absolute;
+  inset: 4px auto 4px 4px;
+  width: calc(50% - 4px);
+  background: var(--talkly-surface);
+  box-shadow: 0 2px 5px oklch(var(--n) / 0.12);
+  border-radius: 12px;
+  z-index: -1;
+  transition: transform var(--slow) var(--spring);
+}
+[data-signup="true"] nav::before {
+  transform: translateX(100%);
+}
+.account a {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  font-size: 15px;
+  border-radius: 12px;
+}
+.account a.active {
+  color: var(--brand);
+}
+.account form {
+  display: grid;
+  gap: 16px;
+}
+.account-title,
+.account form {
+  animation: form-in var(--slow) var(--ease) both;
+}
+[data-signup="true"] {
+  --enter: 24px;
+}
+@keyframes form-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--enter, -24px));
+  }
+}
+.field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.field input,
+.submit-access {
+  border-radius: 16px;
+  height: 56px;
+  width: 100%;
+  color: var(--talkly-ink);
+}
+.field input {
+  background: transparent;
+  padding: 12px 48px 0;
+  border: 1px solid var(--line);
+  font-size: 16px;
+}
+.field input:focus {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+.field > svg {
+  position: absolute;
+  left: 16px;
+  pointer-events: none;
+}
+.field button {
+  position: absolute;
+  right: 0;
+  width: 52px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+}
+.field label {
+  position: absolute;
+  left: 48px;
+  transform-origin: left;
+  pointer-events: none;
+  transition: transform var(--fast) var(--ease);
+}
+.field input:is(:focus, :not(:placeholder-shown), :autofill) + label {
+  transform: translateY(-13px) scale(0.75);
+}
+.field input[aria-invalid="true"] {
+  border-color: oklch(var(--er));
+}
+.account [role="alert"] {
+  color: color-mix(in srgb, oklch(var(--er)) 64%, var(--talkly-ink));
+  font-size: 14px;
+  margin-top: 4px;
+}
+.strength {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 14px;
+}
+.strength i {
+  background: var(--line);
+  height: 4px;
+  border-radius: 4px;
+  flex: 1;
+}
+.strength [data-filled="true"] {
+  background: var(--brand);
+}
+.submit-access {
+  position: relative;
+  isolation: isolate;
+  color: var(--talkly-accent-ink);
+  font-weight: 650;
+
+  transition: transform var(--base) var(--spring);
+  margin-top: 8px;
+}
+/* Two round caps slide inward over a shrinking center strip. */
+.submit-access::before,
+.submit-access::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 56px;
+  border-radius: 50%;
+  background: var(--talkly-accent);
+  z-index: -1;
+  transition: transform var(--slow) var(--ease);
+}
+.submit-access {
+  container-type: inline-size;
+  border-radius: 28px;
+}
+.submit-access .lucide-check {
+  animation: settle var(--base) var(--spring) both;
+}
+.submit-access::before {
+  left: 0;
+}
+.submit-access::after {
+  right: 0;
+}
+.submit-access:disabled::before {
+  transform: translateX(calc(50cqw - 28px));
+}
+.submit-access:disabled::after {
+  transform: translateX(calc(28px - 50cqw));
+}
+.submit-access > span::before {
+  content: "";
+  position: absolute;
+  inset: 0 27px;
+  background: var(--talkly-accent);
+  z-index: -1;
+  transition: transform var(--slow) var(--ease);
+}
+.submit-access:disabled > span::before {
+  transform: scaleX(0);
+}
+.submit-access > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 100%;
+}
+.submit-access:hover {
+  transform: translateY(-2px);
+}
+.submit-access:disabled,
+.submit-access:active {
+  transform: scale(0.97);
+}
+.loader {
+  animation: spin calc(var(--slow) * 2) linear infinite;
+}
+.alternative {
+  position: relative;
+  display: grid;
+  gap: inherit;
+  animation: return-social var(--slow) var(--ease);
+}
+[data-signup="true"] .alternative {
+  animation-name: join-social;
+}
+@keyframes join-social {
+  from {
+    transform: translateY(-72px);
+    opacity: 0;
+  }
+}
+@keyframes return-social {
+  from {
+    transform: translateY(72px);
+    opacity: 0;
+  }
+}
+.alternative [role="status"] {position:absolute;top:100%}
+@media (min-width: 901px) {
+  /* Reserve the name row so the shared tabs stay put across routes. */
+  .access[data-signup="false"] .account {margin-bottom:120px}
+}
+.or {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 14px;
+}
+.or::before,
+.or::after {
+  content: "";
+  height: 1px;
+  background: var(--line);
+  flex: 1;
+}
+.account .talkly-google-button:focus-within {
+  outline: 3px solid var(--brand);
+  outline-offset: 2px;
+}
+.account .talkly-google-button,
+.account .btn {
+  min-height: 44px;
+  align-items: center;
+}
+
+@media (max-width: 900px) {
+  .access {
+    grid-template-columns: 100%;
+    padding: 12px;
+    align-content: start;
+  }
+  .welcome {
+    height: clamp(248px, 35svh, 320px);
+    border-radius: 24px;
+  }
+  .wordmark {
+    top: 16px;
+    left: 20px;
+    font-size: 21px;
+    gap: 4px;
+  }
+  .wordmark img {
+    width: 32px;
+  }
+  .pendant {
+    width: 56px;
+    right: 6%;
+  }
+  .flight {
+    display: none;
+  }
+  .scene h2 {
+    top: 23%;
+    font-size: min(8.6cqw, 11cqh, 36px);
+  }
+  .sample {
+    top: 55%;
+    width: min(84%, 360px);
+    left: 50%;
+    transform: translateX(-50%);
+    height: 40%;
+  }
+  .exchange {
+    font-size: clamp(11px, 3.45cqw, 14px);
+  }
+  .bubble {
+    padding: 0.6em 1em;
+  }
+  .reaction {
+    margin-top: 1.94em;
+    font-size: 0.9em;
+  }
+  .account {
+    margin: 32px 0;
+    width: min(416px, calc(100% - 24px));
+    gap: 16px;
+  }
+  .card-surface {
+    inset: -16px -12px;
+    border-radius: 24px;
+  }
+  .account h1 {
+    font-size: 32px;
+    margin-bottom: 4px;
+  }
+  .account-title p {
+    font-size: 15px;
+  }
+  .submit-access {
+    margin-top: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .access *,
+  .access *::before,
+  .access *::after,
+  .launch,
+  .launch * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .launch[data-ready="true"] {
+    display: none;
+  }
+}

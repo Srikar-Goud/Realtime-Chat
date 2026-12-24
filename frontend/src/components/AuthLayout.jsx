@@ -1,24 +1,93 @@
-import {useLayoutEffect,useRef,useState} from "react";
-import {useThemeStore} from "../store/useThemeStore";
-import {Outlet,useLocation} from "react-router-dom";
+import { useEffect, useState } from "react";
+import { NavLink, Navigate, Outlet, useLocation } from "react-router-dom";
+import { useThemeStore } from "../store/useThemeStore";
+import { useAuthStore } from "../store/useAuthStore";
 import AppearanceToggle from "./AppearanceToggle";
 import ConversationArt from "./ConversationArt";
-export default function AuthLayout(){
- const {pathname}=useLocation(),signup=pathname==="/signup";
- const previous=useRef(pathname);
- const reduced=useThemeStore(s=>s.reduceMotion);
- const [sweep,setSweep]=useState(null);
- useLayoutEffect(()=>{
-  if(previous.current!==pathname){previous.current=pathname;setSweep(reduced||matchMedia("(prefers-reduced-motion: reduce)").matches||matchMedia("(max-width: 767px)").matches?null:{path:pathname});}
- },[pathname,reduced]);
- return <main className="talkly-liquid-auth talkly-full-auth">
-  <div className="talkly-auth-brand"><img src="/talkly-logo.svg" alt=""/><strong>Talkly</strong></div><AppearanceToggle lamp/>
-  <div className={"talkly-liquid-shell "+(signup?"is-signup":"")}>
-   <aside className="talkly-liquid-art" aria-hidden="true">
-    <div className="talkly-liquid-copy"><div className="talkly-liquid-kicker">YOUR PEOPLE. YOUR SPACE.</div><h2>Every connection starts with a <em>hello.</em></h2><p>A little closer, wherever you are.</p><ConversationArt/></div>
-   </aside>
-   <section className="talkly-liquid-form"><Outlet/></section>
-   {sweep&&<svg key={sweep.path} className={"talkly-liquid-sweep "+(signup?"to-right":"to-left")} viewBox="0 0 360 640" preserveAspectRatio="none" aria-hidden="true" onAnimationEnd={()=>setSweep(null)}><path d="M30 0H320C400 120 260 210 332 340S300 520 345 640H12C-40 510 80 440 18 300S85 100 30 0Z" fill="currentColor"/></svg>}
-  </div>
- </main>;
+import GoogleSignIn from "./GoogleSignIn";
+import "../auth.css";
+
+export default function AuthLayout() {
+  const signup = useLocation().pathname === "/signup";
+  const authenticated = useAuthStore((s) => !!s.authUser);
+  const reduced = useThemeStore((s) => s.reduceMotion);
+  const [intro, setIntro] = useState(
+    () => !reduced && !matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  const [leave, setLeave] = useState(authenticated);
+
+  useEffect(() => {
+    const media = matchMedia("(prefers-reduced-motion: reduce)");
+    const skip = () => setIntro(false);
+    media.addEventListener("change", skip);
+    return () => media.removeEventListener("change", skip);
+  }, []);
+
+  // Keep the confirmation visible while the destination chunk loads.
+
+  useEffect(() => {
+    if (!authenticated) return;
+    const duration = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--slow"));
+    const delay = reduced || matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : duration * 2;
+    const timer = setTimeout(() => setLeave(true), delay);
+    return () => clearTimeout(timer);
+  }, [authenticated, reduced]);
+  if (leave) return <Navigate to="/" replace />;
+
+  return (
+    <main className="access" data-signup={signup} data-complete={authenticated}>
+      <aside className="welcome">
+        <div className="wordmark">
+          <img src="/talkly-logo.svg" alt="" />
+          Talkly
+        </div>
+        <ConversationArt />
+      </aside>
+      <AppearanceToggle lamp />
+      <section
+        className="account"
+        aria-labelledby="account-heading"
+        inert={authenticated}
+        onFocusCapture={() => setIntro(false)}
+      >
+        <div className="card-surface" aria-hidden="true" />
+        {intro && !reduced && !authenticated && (
+          <button
+            type="button"
+            tabIndex={-1}
+            className="first-hello"
+            aria-label="Skip greeting"
+            onClick={() => setIntro(false)}
+            onAnimationEnd={(event) => {
+              if (event.animationName === "open-account") setIntro(false);
+            }}
+          >
+            <span className="first-dots">
+              <i />
+              <i />
+              <i />
+            </span>
+            <span className="first-message">Hello from Talkly 👋</span>
+          </button>
+        )}
+        <div className="account-content">
+          <div key={signup ? "join" : "return"} className="account-title">
+            <h1 id="account-heading">{signup ? "Create account" : "Welcome back"}</h1>
+            <p>
+              {signup ? "Join Talkly and start chatting." : "Sign in to pick up where you left off."}
+            </p>
+          </div>
+          <nav aria-label="Account access">
+            <NavLink to="/login">Sign in</NavLink>
+            <NavLink to="/signup">Sign up</NavLink>
+          </nav>
+          <Outlet />
+          <div className="alternative">
+            <div className="or">or continue with</div>
+            <GoogleSignIn />
+          </div>
+        </div>
+      </section>
+    </main>
+  );
 }
